@@ -103,6 +103,34 @@ export async function PATCH(request: Request, { params }: Params) {
 
     const body = await request.json()
 
+    // Validate progressPercent is a safe integer in range.
+    if (body.progressPercent !== undefined) {
+      const pct = Number(body.progressPercent)
+      if (!Number.isInteger(pct) || pct < 0 || pct > 100) {
+        return NextResponse.json(
+          { error: "progressPercent must be an integer between 0 and 100" },
+          { status: 400 }
+        )
+      }
+      body.progressPercent = pct
+    }
+
+    // Validate priority and status are known enum values.
+    const validPriorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    const validStatuses = ["ON_TRACK", "AT_RISK", "DELAYED", "COMPLETED", "AWAITING_HARDWARE"]
+
+    if (body.priority && !validPriorities.includes(body.priority)) {
+      return NextResponse.json({ error: "Invalid priority value" }, { status: 400 })
+    }
+
+    if (body.status && !validStatuses.includes(body.status)) {
+      return NextResponse.json({ error: "Invalid status value" }, { status: 400 })
+    }
+
+    // Clamp string fields to prevent oversized payloads.
+    if (body.name && typeof body.name === "string") body.name = body.name.trim().slice(0, 200)
+    if (body.clientName && typeof body.clientName === "string") body.clientName = body.clientName.trim().slice(0, 200)
+
     const updated = await prisma.project.update({
       where: { id },
       data: {

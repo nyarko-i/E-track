@@ -44,34 +44,46 @@ export default async function DashboardPage() {
   })
 
   // Auto-calculate and sync status for each project.
-  const projectsWithStatus = await Promise.all(
-    projects.map(async (project) => {
-      const openHighRisks = await prisma.risk.count({
-        where: {
-          projectId: project.id,
-          status: { not: "RESOLVED" },
-          severity: { in: ["HIGH", "CRITICAL"] },
-        },
-      })
+// Fetch all high/critical open risks in a single query, grouped by project.
+  const highRiskCounts = await prisma.risk.groupBy({
+    by: ["projectId"],
+    where: {
+      status: { not: "RESOLVED" },
+      severity: { in: ["HIGH", "CRITICAL"] },
+    },
+    _count: { _all: true },
+  })
 
-      const calculatedStatus = calculateProjectStatus(
-        project.endDate,
-        project.progressPercent,
-        openHighRisks > 0
-      )
-
-      // Persist the calculated status if it has changed.
-      if (calculatedStatus !== project.status) {
-        await prisma.project.update({
-          where: { id: project.id },
-          data: { status: calculatedStatus },
-        })
-        return { ...project, status: calculatedStatus }
-      }
-
-      return project
-    })
+  const highRiskMap = new Map(
+    highRiskCounts.map((r) => [r.projectId, r._count._all])
   )
+
+  // Calculate status for all projects, then batch-update any that have drifted.
+  const projectsWithStatus = projects.map((project) => {
+    const hasHighRisk = (highRiskMap.get(project.id) ?? 0) > 0
+    const calculatedStatus = calculateProjectStatus(
+      project.endDate,
+      project.progressPercent,
+      hasHighRisk
+    )
+    return { ...project, status: calculatedStatus }
+  })
+
+  // Batch update only the projects whose status has changed.
+  const drifted = projectsWithStatus.filter(
+    (p, i) => p.status !== projects[i].status
+  )
+
+  if (drifted.length > 0) {
+    await Promise.all(
+      drifted.map((p) =>
+        prisma.project.update({
+          where: { id: p.id },
+          data: { status: p.status },
+        })
+      )
+    )
+  }
 
   // Dashboard statistics.
   const stats = {

@@ -21,6 +21,18 @@ export async function POST(request: Request) {
       )
     }
 
+    const validSeverities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    if (!validSeverities.includes(severity)) {
+      return NextResponse.json({ error: "Invalid severity value" }, { status: 400 })
+    }
+
+    if (typeof title !== "string" || title.trim().length === 0) {
+      return NextResponse.json({ error: "title must be a non-empty string" }, { status: 400 })
+    }
+
+    const safeTitle = title.trim().slice(0, 200)
+    const safeDescription = description ? String(description).trim().slice(0, 2000) : undefined
+
     const project = await prisma.project.findUnique({
       where: { id: projectId },
       select: { ownerId: true },
@@ -40,8 +52,8 @@ export async function POST(request: Request) {
     const risk = await prisma.risk.create({
       data: {
         projectId,
-        title,
-        description,
+        title: safeTitle,
+        description: safeDescription,
         severity,
         ownerId: ownerId ?? null,
         aiDetected: false,

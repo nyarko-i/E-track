@@ -1,3 +1,4 @@
+ 
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
@@ -65,6 +66,22 @@ export async function POST(request: Request) {
       )
     }
 
+    // Validate enum values.
+    const validPriorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    if (!validPriorities.includes(priority)) {
+      return NextResponse.json({ error: "Invalid priority value" }, { status: 400 })
+    }
+
+    // Clamp string lengths.
+    const safeName = name.trim().slice(0, 200)
+    const safeClientName = clientName.trim().slice(0, 200)
+    const safeDoNumber = doNumber.trim().slice(0, 50)
+
+    // Validate milestones is an array.
+    if (!Array.isArray(milestones)) {
+      return NextResponse.json({ error: "milestones must be an array" }, { status: 400 })
+    }
+
     // Check DO number uniqueness before creating.
     const existing = await prisma.project.findUnique({
       where: { doNumber },
@@ -79,9 +96,9 @@ export async function POST(request: Request) {
 
     const project = await prisma.project.create({
       data: {
-        doNumber,
-        name,
-        clientName,
+        doNumber: safeDoNumber,
+        name: safeName,
+        clientName: safeClientName,
         ownerId,
         createdById: session.user.id,
         priority,
