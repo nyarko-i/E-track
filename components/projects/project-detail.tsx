@@ -238,7 +238,41 @@ export function ProjectDetail({ project, users, canEdit }: Props) {
           ) : (
             <p className="text-sm text-[#0f172a] leading-relaxed">{aiSummary}</p>
           )}
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-end gap-2 pt-2">
+            {aiSummary && !loadingSummary && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  const { jsPDF } = await import("jspdf")
+                  const doc = new jsPDF()
+                  const pageWidth = doc.internal.pageSize.getWidth()
+                  const margin = 20
+                  const maxWidth = pageWidth - margin * 2
+
+                  doc.setFontSize(16)
+                  doc.setFont("helvetica", "bold")
+                  doc.text("AI Project Summary", margin, 20)
+
+                  doc.setFontSize(11)
+                  doc.setFont("helvetica", "normal")
+                  doc.text(`Project: ${localProject.clientName}`, margin, 32)
+                  doc.text(`DO Number: ${localProject.doNumber}`, margin, 40)
+                  doc.text(`Generated: ${new Date().toLocaleDateString("en-GB")}`, margin, 48)
+
+                  doc.setDrawColor(200, 200, 200)
+                  doc.line(margin, 54, pageWidth - margin, 54)
+
+                  doc.setFontSize(11)
+                  const lines = doc.splitTextToSize(aiSummary ?? "", maxWidth)
+                  doc.text(lines, margin, 64)
+
+                  doc.save(`${localProject.doNumber}-AI-Summary.pdf`)
+                }}
+              >
+                Download PDF
+              </Button>
+            )}
             <Button variant="secondary" size="sm" onClick={() => setShowSummaryModal(false)}>
               Close
             </Button>

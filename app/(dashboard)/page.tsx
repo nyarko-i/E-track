@@ -14,6 +14,7 @@ import { StaleAlert } from "@/components/dashboard/stale-alert"
 import { ProjectTable } from "@/components/dashboard/project-table"
 import { Button } from "@/components/ui/button"
 import { daysSince, calculateProjectStatus } from "@/lib/utils"
+import { ExportButton } from "@/components/dashboard/export-button"
 
 export const metadata = {
   title: "Dashboard",
@@ -119,6 +120,7 @@ export default async function DashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* Page header */}
+      {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-[#0f172a]">Dashboard</h1>
@@ -126,14 +128,17 @@ export default async function DashboardPage() {
             Live overview of all active IT deployment projects.
           </p>
         </div>
-        {canCreateProject && (
-          <Link href="/projects/new">
-            <Button size="md">
-              <RiAddLine size={16} />
-              New Project
-            </Button>
-          </Link>
-        )}
+        <div className="flex items-center gap-2">
+          <ExportButton />
+          {canCreateProject && (
+            <Link href="/projects/new">
+              <Button size="md">
+                <RiAddLine size={16} />
+                New Project
+              </Button>
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Stale project alerts */}

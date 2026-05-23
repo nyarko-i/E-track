@@ -12,6 +12,7 @@ import {
   RiArrowDownSLine,
   RiArrowUpSLine,
   RiDownloadLine,
+  RiDeleteBinLine,
 } from "react-icons/ri"
 import { Button } from "@/components/ui/button"
 import { Modal } from "@/components/ui/modal"
@@ -162,6 +163,22 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [reportType, setReportType] = useState("WEEKLY_SUMMARY")
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([])
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+
+  const handleDelete = async (id: string) => {
+    setDeletingId(id)
+    try {
+      const res = await fetch(`/api/reports/${id}`, { method: "DELETE" })
+      if (!res.ok) return
+      setLocalReports((prev) => prev.filter((r) => r.id !== id))
+      setConfirmDeleteId(null)
+      if (expanded === id) setExpanded(null)
+    } catch {
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   const toggleProject = (id: string) => {
     setSelectedProjectIds((prev) =>
@@ -462,6 +479,13 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
                       <RiDownloadLine size={15} />
                     </button>
                     <button
+                      onClick={() => setConfirmDeleteId(report.id)}
+                      className="p-1.5 rounded-md text-[#94a3b8] hover:text-red-500 hover:bg-red-50 transition-colors"
+                      title="Delete report"
+                    >
+                      <RiDeleteBinLine size={15} />
+                    </button>
+                    <button
                       onClick={() => setExpanded(isOpen ? null : report.id)}
                       className="p-1.5 rounded-md text-[#94a3b8] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors"
                     >
@@ -589,6 +613,36 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
             <Button size="sm" onClick={handleGenerate} loading={generating}>
               <RiRobotLine size={14} />
               Generate
+            </Button>
+          </div>
+        </div>
+      </Modal>
+      {/* Delete confirmation modal */}
+      <Modal
+        isOpen={!!confirmDeleteId}
+        onClose={() => setConfirmDeleteId(null)}
+        title="Delete Report"
+        size="sm"
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-[#64748b]">
+            This report will be permanently deleted and cannot be recovered.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setConfirmDeleteId(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={!!deletingId}
+              onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)}
+            >
+              Delete
             </Button>
           </div>
         </div>
