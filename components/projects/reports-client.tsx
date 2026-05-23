@@ -150,7 +150,7 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
                     {formatDate(report.createdAt)}
                   </p>
                 </div>
-                <div className="text-xs text-[#94a3b8] text-right flex-shrink-0 ml-4">
+                <div className="text-xs text-[#94a3b8] text-right shrink-0 ml-4">
                   {report.projects.length} project
                   {report.projects.length !== 1 ? "s" : ""}
                 </div>
@@ -240,7 +240,7 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
                   >
                     <span
                       className={cn(
-                        "flex-shrink-0",
+                        "shrink-0",
                         selected ? "text-[#0a1628]" : "text-[#cbd5e1]"
                       )}
                     >

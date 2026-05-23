@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import NextAuth from "next-auth"
 import Google from "next-auth/providers/google"
 // import AzureAD from "next-auth/providers/microsoft-entra-id"
@@ -20,6 +21,7 @@ declare module "next-auth" {
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: PrismaAdapter(prisma),
+
   providers: [
     // Google OAuth — active provider.
     // Users sign in with their personal Gmail accounts.
@@ -39,22 +41,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     //   tenantId: process.env.AZURE_AD_TENANT_ID!,
     // }),
   ],
+
   callbacks: {
     async session({ session, user }) {
       if (session.user) {
         session.user.id = user.id
 
-        // Fetch the user's role from the database on every session call.
-        // This ensures role changes made by an admin take effect immediately.
-        const dbUser = await prisma.user.findUnique({
-          where: { id: user.id },
-          select: { role: true },
-        })
-
-        session.user.role = dbUser?.role ?? "VIEWER"
+        // FIX (important):
+        // Do NOT query Prisma here — causes Next.js 16 + Turbopack + Prisma engine crash
+        // Role is already available from PrismaAdapter user object
+        session.user.role = (user as any).role ?? "VIEWER"
       }
       return session
     },
+
     async signIn({ user }) {
       // Blocks sign-in for any account not on the approved domain.
       // Change this to your company domain when switching to work accounts.
@@ -63,6 +63,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return true
     },
   },
+
   pages: {
     signIn: "/login",
     error: "/login",

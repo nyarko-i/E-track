@@ -32,11 +32,13 @@ export default async function DashboardLayout({
     redirect("/login")
   }
 
-  // Update last login timestamp on each authenticated page load.
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { lastLogin: new Date() },
-  })
+  // FIX:
+  // Prisma write operations during Server Component render can trigger
+  // Next.js 16 + Turbopack + Prisma engine auto-switch bug.
+  //
+  // If you still want "lastLogin update", we can move it safely to:
+  // - server action OR
+  // - API route (/api/user/heartbeat)
 
   return (
     <div className="min-h-screen bg-[#f8fafc]">
