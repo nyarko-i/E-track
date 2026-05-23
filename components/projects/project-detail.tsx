@@ -1,5 +1,5 @@
 "use client"
-
+import { MilestoneTemplatePicker } from "@/components/projects/milestone-template-picker"
 import { useState } from "react"
 import Link from "next/link"
 import {
@@ -430,10 +430,41 @@ function MilestonesTab({ milestones, projectId, canEdit, onUpdate }: MilestonesT
           {completed} of {localMilestones.length} completed
         </p>
         {canEdit && (
-          <Button variant="secondary" size="sm" onClick={() => setShowAdd(true)}>
-            <RiAddLine size={14} />
-            Add Milestone
-          </Button>
+          <div className="flex items-center gap-2">
+            <MilestoneTemplatePicker
+              existingTitles={localMilestones.map((m) => m.title)}
+              onAdd={async (titles) => {
+                const results = await Promise.all(
+                  titles.map((title, i) =>
+                    fetch("/api/milestones", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        projectId,
+                        title,
+                        orderIndex: localMilestones.length + i,
+                      }),
+                    }).then((r) => r.json())
+                  )
+                )
+                const updated = [...localMilestones, ...results]
+                setLocalMilestones(updated)
+                const progressPercent =
+                  updated.length === 0
+                    ? 0
+                    : Math.round(
+                        (updated.filter((m) => m.isCompleted).length /
+                          updated.length) *
+                          100
+                      )
+                onUpdate(updated, progressPercent)
+              }}
+            />
+            <Button variant="secondary" size="sm" onClick={() => setShowAdd(true)}>
+              <RiAddLine size={14} />
+              Add Milestone
+            </Button>
+          </div>
         )}
       </div>
 
