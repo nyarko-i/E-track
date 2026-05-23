@@ -24,7 +24,9 @@ export const STANDARD_MILESTONES: MilestoneTemplate[] = [
 export const OPTIONAL_MILESTONES: MilestoneTemplate[] = [
   { title: "Nutanix Files Installation", category: "optional" },
   { title: "Nutanix Objects Installation", category: "optional" },
-  { title: "Prism Pro Deployment", category: "optional" },
+  { title: "Nutanix Flow Network", category: "optional" },
+  { title: "Nutanix Flow Security ", category: "optional" },
+  { title: "Nutanix Kubernetes Platform", category: "optional" },
 ]
 
 export const ALL_MILESTONE_TEMPLATES = [
