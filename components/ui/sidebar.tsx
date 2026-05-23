@@ -8,7 +8,7 @@ import {
   RiFolderLine,
   RiFileTextLine,
   RiUserLine,
-  RiSettings3Line,
+  // RiSettings3Line,
 } from "react-icons/ri"
 
 const navigation = [
@@ -109,7 +109,7 @@ export function Sidebar({ role }: SidebarProps) {
         )}
       </nav>
 
-      {/* Bottom settings link */}
+      {/* Bottom settings link
       <div className="px-3 py-3 border-t border-white/10">
         <Link
           href="/settings"
@@ -118,7 +118,7 @@ export function Sidebar({ role }: SidebarProps) {
           <RiSettings3Line size={17} />
           Settings
         </Link>
-      </div>
+      </div> */}
     </aside>
   )
 }

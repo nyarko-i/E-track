@@ -1,4 +1,3 @@
-/* eslint-disable react/jsx-no-comment-textnodes */
 /* eslint-disable react-hooks/static-components */
 "use client"
 
@@ -32,12 +31,17 @@ type ProjectTableProps = {
   projects: ProjectWithOwner[]
 }
 
+const PAGE_SIZE = 10
+
 export function ProjectTable({ projects }: ProjectTableProps) {
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<ProjectStatus | "ALL">("ALL")
   const [priorityFilter, setPriorityFilter] = useState<Priority | "ALL">("ALL")
   const [sortField, setSortField] = useState<SortField>("updatedAt")
   const [sortDir, setSortDir] = useState<SortDir>("desc")
+  const [page, setPage] = useState(1)
+
+  const resetPage = () => setPage(1)
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -46,6 +50,7 @@ export function ProjectTable({ projects }: ProjectTableProps) {
       setSortField(field)
       setSortDir("asc")
     }
+    resetPage()
   }
 
   const filtered = projects
@@ -79,6 +84,9 @@ export function ProjectTable({ projects }: ProjectTableProps) {
       return sortDir === "asc" ? comparison : -comparison
     })
 
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field)
       return <RiArrowUpLine size={13} className="text-[#cbd5e1]" />
@@ -110,7 +118,6 @@ export function ProjectTable({ projects }: ProjectTableProps) {
     <div className="bg-white border border-[#e2e8f0] rounded-xl overflow-hidden">
       {/* Filters */}
       <div className="px-5 py-4 border-b border-[#e2e8f0] flex flex-wrap gap-3 items-center">
-        {/* Search */}
         <div className="relative flex-1 min-w-48">
           <RiSearchLine
             size={15}
@@ -120,19 +127,16 @@ export function ProjectTable({ projects }: ProjectTableProps) {
             type="text"
             placeholder="Search by project, client, DO number, owner..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); resetPage() }}
             className="w-full pl-9 pr-3 py-2 text-sm border border-[#e2e8f0] rounded-lg bg-[#f8fafc] text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#1a3560] focus:border-transparent"
           />
         </div>
 
-        {/* Status filter */}
         <div className="flex items-center gap-2">
           <RiFilterLine size={15} className="text-[#94a3b8]" />
           <select
             value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value as ProjectStatus | "ALL")
-            }
+            onChange={(e) => { setStatusFilter(e.target.value as ProjectStatus | "ALL"); resetPage() }}
             className="text-sm border border-[#e2e8f0] rounded-lg px-3 py-2 bg-white text-[#0f172a] focus:outline-none focus:ring-2 focus:ring-[#1a3560] cursor-pointer"
           >
             {statusOptions.map((o) => (
@@ -143,12 +147,9 @@ export function ProjectTable({ projects }: ProjectTableProps) {
           </select>
         </div>
 
-        {/* Priority filter */}
         <select
           value={priorityFilter}
-          onChange={(e) =>
-            setPriorityFilter(e.target.value as Priority | "ALL")
-          }
+          onChange={(e) => { setPriorityFilter(e.target.value as Priority | "ALL"); resetPage() }}
           className="text-sm border border-[#e2e8f0] rounded-lg px-3 py-2 bg-white text-[#0f172a] focus:outline-none focus:ring-2 focus:ring-[#1a3560] cursor-pointer"
         >
           {priorityOptions.map((o) => (
@@ -180,7 +181,6 @@ export function ProjectTable({ projects }: ProjectTableProps) {
                 >
                   <span className="flex items-center gap-1">
                     Client / Project
-                    // eslint-disable-next-line react-hooks/static-components
                     <SortIcon field="name" />
                   </span>
                 </th>
@@ -229,7 +229,7 @@ export function ProjectTable({ projects }: ProjectTableProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#f1f5f9]">
-              {filtered.map((project) => {
+              {paginated.map((project) => {
                 const stale = daysSince(new Date(project.updatedAt)) >= 7
                 return (
                   <tr
@@ -310,12 +310,44 @@ export function ProjectTable({ projects }: ProjectTableProps) {
         </div>
       )}
 
-      {/* Footer count */}
+      {/* Footer — count and pagination */}
       {filtered.length > 0 && (
-        <div className="px-5 py-3 border-t border-[#e2e8f0] bg-[#f8fafc]">
+        <div className="px-5 py-3 border-t border-[#e2e8f0] bg-[#f8fafc] flex items-center justify-between">
           <p className="text-xs text-[#94a3b8]">
-            Showing {filtered.length} of {projects.length} projects
+            Showing {Math.min((page - 1) * PAGE_SIZE + 1, filtered.length)}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} projects
           </p>
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="px-3 py-1.5 text-xs border border-[#e2e8f0] rounded-lg bg-white text-[#64748b] hover:bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                Previous
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setPage(p)}
+                  className={cn(
+                    "px-3 py-1.5 text-xs border rounded-lg transition-colors",
+                    p === page
+                      ? "bg-[#0a1628] text-white border-[#0a1628]"
+                      : "border-[#e2e8f0] bg-white text-[#64748b] hover:bg-[#f8fafc]"
+                  )}
+                >
+                  {p}
+                </button>
+              ))}
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="px-3 py-1.5 text-xs border border-[#e2e8f0] rounded-lg bg-white text-[#64748b] hover:bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

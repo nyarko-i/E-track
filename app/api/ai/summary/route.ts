@@ -2,9 +2,10 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { generateText } from "@/lib/gemini"
+import { aiRatelimit } from "@/lib/rate-limit"
 
 // POST /api/ai/summary — generates a plain-English project summary
-// from live project data. Available to all authenticated users.
+// from live project data. Accessible to all authenticated users.
 export async function POST(request: Request) {
   try {
     const session = await auth()
@@ -12,10 +13,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorised" }, { status: 401 })
     }
 
+    // Enforce per-user rate limit before any database or AI work.
+    const { success, limit, remaining, reset } = await aiRatelimit.limit(
+      session.user.id
+    )
+
+    if (!success) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait before trying again." },
+        {
+          status: 429,
+          headers: {
+            "X-RateLimit-Limit": limit.toString(),
+            "X-RateLimit-Remaining": remaining.toString(),
+            "X-RateLimit-Reset": reset.toString(),
+          },
+        }
+      )
+    }
+
     const body = await request.json()
     const { projectId } = body
 
-    if (!projectId) {
+    if (!projectId || typeof projectId !== "string") {
       return NextResponse.json(
         { error: "projectId is required" },
         { status: 400 }
@@ -38,6 +58,14 @@ export async function POST(request: Request) {
 
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 })
+    }
+
+    // All roles can read summaries but delivery owners only for their own projects.
+    const isAdmin = session.user.role === "ADMIN"
+    const isOwner = project.ownerId === session.user.id
+
+    if (!isAdmin && !isOwner) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
     const completedMilestones = project.milestones.filter(
@@ -76,7 +104,7 @@ ${recentUpdates || "No updates logged yet."}
 Open risks:
 ${openRisks || "No open risks."}
 
-Write a 3-5 sentence professional summary of where this project stands. 
+Write a 3-5 sentence professional summary of where this project stands.
 Be direct and factual. Mention progress, any concerns, and the overall health.
 Do not use bullet points. Write in plain prose.
 `

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { generateJSON } from "@/lib/gemini"
+import { aiRatelimit } from "@/lib/rate-limit"
 import type { MinutesAIOutput } from "@/types"
 
 // POST /api/minutes — saves raw meeting notes, runs AI extraction,
@@ -13,12 +14,45 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorised" }, { status: 401 })
     }
 
+    // Enforce per-user rate limit before any database or AI work.
+    const { success, limit, remaining, reset } = await aiRatelimit.limit(
+      session.user.id
+    )
+
+    if (!success) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait before trying again." },
+        {
+          status: 429,
+          headers: {
+            "X-RateLimit-Limit": limit.toString(),
+            "X-RateLimit-Remaining": remaining.toString(),
+            "X-RateLimit-Reset": reset.toString(),
+          },
+        }
+      )
+    }
+
     const body = await request.json()
     const { projectId, meetingDate, rawNotes } = body
 
-    if (!projectId || !meetingDate || !rawNotes?.trim()) {
+    if (!projectId || typeof projectId !== "string") {
       return NextResponse.json(
-        { error: "projectId, meetingDate, and rawNotes are required" },
+        { error: "projectId is required" },
+        { status: 400 }
+      )
+    }
+
+    if (!meetingDate || typeof meetingDate !== "string") {
+      return NextResponse.json(
+        { error: "meetingDate is required" },
+        { status: 400 }
+      )
+    }
+
+    if (!rawNotes || typeof rawNotes !== "string" || !rawNotes.trim()) {
+      return NextResponse.json(
+        { error: "rawNotes is required" },
         { status: 400 }
       )
     }
@@ -39,8 +73,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
-    // Clamp raw notes to prevent oversized prompts.
-    const safeNotes = rawNotes.trim().slice(0, 8000)
+    // Clamp, strip prompt-breaking characters, and normalise line endings.
+    const safeNotes = rawNotes
+      .trim()
+      .slice(0, 8000)
+      .replace(/```/g, "")
+      .replace(/\r\n/g, "\n")
+      .replace(/\r/g, "\n")
 
     // Run AI extraction. If Gemini fails we still save the raw notes
     // so the user does not lose their input.
@@ -103,7 +142,7 @@ Rules:
       },
     })
 
-    // If AI extracted risks, push them into the risk register automatically.
+    // Push extracted risks into the risk register automatically.
     if (aiOutput?.risksExtracted && aiOutput.risksExtracted.length > 0) {
       await prisma.risk.createMany({
         data: aiOutput.risksExtracted.map((r) => ({
@@ -117,7 +156,7 @@ Rules:
       })
     }
 
-    // If AI extracted progress or priority notes, log a project update automatically.
+    // Log a project update automatically from extracted notes.
     if (aiOutput?.progressNotes || aiOutput?.priorityNotes) {
       await prisma.projectUpdate.create({
         data: {
@@ -135,25 +174,29 @@ Rules:
         },
       })
 
-      // Touch project updatedAt to reset the stale timer.
+      // Reset the stale project timer.
       await prisma.project.update({
         where: { id: projectId },
         data: { updatedAt: new Date() },
       })
     }
 
-    // Mark minutes as applied if AI populated both updates and risks.
-    if (
-      (aiOutput?.progressNotes || aiOutput?.priorityNotes) ||
-      (aiOutput?.risksExtracted && aiOutput.risksExtracted.length > 0)
-    ) {
+    // Mark minutes as applied if AI produced usable output.
+    const wasApplied =
+      !!(aiOutput?.progressNotes || aiOutput?.priorityNotes) ||
+      !!(aiOutput?.risksExtracted && aiOutput.risksExtracted.length > 0)
+
+    if (wasApplied) {
       await prisma.meetingMinutes.update({
         where: { id: minutes.id },
         data: { appliedToProject: true },
       })
     }
 
-    return NextResponse.json({ ...minutes, appliedToProject: true }, { status: 201 })
+    return NextResponse.json(
+      { ...minutes, appliedToProject: wasApplied },
+      { status: 201 }
+    )
   } catch (error) {
     console.error("POST /api/minutes error:", error)
     return NextResponse.json(

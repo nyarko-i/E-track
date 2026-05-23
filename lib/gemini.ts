@@ -6,7 +6,7 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!)
 
 // Returns the Gemini 1.5 Flash model — fast, capable, and within the free tier limits.
 export function getGeminiModel() {
-  return genAI.getGenerativeModel({ model: "gemini-1.5-flash" })
+  return genAI.getGenerativeModel({ model: "gemini-2.5-flash" })
 }
 
 // Sends a prompt to Gemini and returns the text response.

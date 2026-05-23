@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { generateJSON } from "@/lib/gemini"
 import type { RiskSeverity } from "@prisma/client"
+import { aiRatelimit } from "@/lib/rate-limit"
 
 type DetectedRisk = {
   title: string
@@ -17,6 +18,23 @@ export async function POST(request: Request) {
     const session = await auth()
     if (!session?.user) {
       return NextResponse.json({ error: "Unauthorised" }, { status: 401 })
+    }
+    const { success, limit, remaining, reset } = await aiRatelimit.limit(
+      session.user.id
+    )
+
+    if (!success) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait before trying again." },
+        {
+          status: 429,
+          headers: {
+            "X-RateLimit-Limit": limit.toString(),
+            "X-RateLimit-Remaining": remaining.toString(),
+            "X-RateLimit-Reset": reset.toString(),
+          },
+        }
+      )
     }
 
     const body = await request.json()

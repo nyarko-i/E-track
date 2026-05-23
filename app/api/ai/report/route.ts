@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { generateText } from "@/lib/gemini"
+import { aiRatelimit } from "@/lib/rate-limit"
 
 // POST /api/ai/report — generates a formatted weekly status report
 // across one or more projects and saves it to the reports archive.
@@ -17,6 +18,23 @@ export async function POST(request: Request) {
       session.user.role !== "DELIVERY_OWNER"
     ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+    const { success, limit, remaining, reset } = await aiRatelimit.limit(
+      session.user.id
+    )
+
+    if (!success) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait before trying again." },
+        {
+          status: 429,
+          headers: {
+            "X-RateLimit-Limit": limit.toString(),
+            "X-RateLimit-Remaining": remaining.toString(),
+            "X-RateLimit-Reset": reset.toString(),
+          },
+        }
+      )
     }
 
     const body = await request.json()
