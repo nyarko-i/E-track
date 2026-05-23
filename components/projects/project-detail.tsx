@@ -45,16 +45,14 @@ type Props = {
 
 type Tab = "milestones" | "updates" | "risks" | "minutes"
 
-// ---------------------------------------------------------------------------
-// Main component
-// ---------------------------------------------------------------------------
-
 export function ProjectDetail({ project, users, canEdit }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>("milestones")
   const [localProject, setLocalProject] = useState(project)
   const [aiSummary, setAiSummary] = useState<string | null>(null)
   const [loadingSummary, setLoadingSummary] = useState(false)
   const [showSummaryModal, setShowSummaryModal] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "milestones", label: "Milestones", count: localProject.milestones.length },
@@ -80,6 +78,20 @@ export function ProjectDetail({ project, users, canEdit }: Props) {
       setAiSummary("Something went wrong. Please try again.")
     } finally {
       setLoadingSummary(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    setDeleting(true)
+    try {
+      const res = await fetch(`/api/projects/${localProject.id}`, {
+        method: "DELETE",
+      })
+      if (!res.ok) return
+      window.location.href = "/"
+    } catch {
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -117,18 +129,31 @@ export function ProjectDetail({ project, users, canEdit }: Props) {
             <p className="text-sm text-[#64748b]">{localProject.name}</p>
           </div>
 
-          {/* AI Summary button + owner */}
+          {/* Actions + owner */}
           <div className="flex flex-col items-end gap-2 shrink-0">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleAiSummary}
-              loading={loadingSummary}
-              className="text-[#1a3560] border-[#c5d0e0] whitespace-nowrap"
-            >
-              <RiSparklingLine size={14} />
-              <span className="hidden sm:inline">AI Summary</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              {canEdit && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowDeleteModal(true)}
+                  className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                >
+                  <RiDeleteBinLine size={14} />
+                  <span className="hidden sm:inline">Delete</span>
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleAiSummary}
+                loading={loadingSummary}
+                className="text-[#1a3560] border-[#c5d0e0] whitespace-nowrap"
+              >
+                <RiSparklingLine size={14} />
+                <span className="hidden sm:inline">AI Summary</span>
+              </Button>
+            </div>
             <div className="text-right">
               <p className="text-xs text-[#94a3b8]">Owner</p>
               <p className="text-sm font-medium text-[#0f172a] mt-0.5">
@@ -157,7 +182,7 @@ export function ProjectDetail({ project, users, canEdit }: Props) {
         </div>
       </div>
 
-      {/* Tabs — scrollable on mobile */}
+      {/* Tabs */}
       <div className="flex gap-0.5 border-b border-[#e2e8f0] overflow-x-auto scrollbar-none">
         {tabs.map((tab) => (
           <button
@@ -221,6 +246,43 @@ export function ProjectDetail({ project, users, canEdit }: Props) {
           canEdit={canEdit}
         />
       )}
+
+      {/* Delete project confirmation modal */}
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Delete Project"
+        size="sm"
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-[#64748b]">
+            Are you sure you want to delete{" "}
+            <span className="font-medium text-[#0f172a]">
+              {localProject.clientName}
+            </span>
+            ? This will permanently remove all milestones, updates, risks, and
+            meeting minutes. This cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowDeleteModal(false)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={deleting}
+              onClick={handleDelete}
+            >
+              Delete Project
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* AI Summary modal */}
       <Modal
@@ -672,7 +734,6 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
         return
       }
       if (data.risks && data.risks.length > 0) {
-        // Merge newly detected risks into local state.
         const newRisks = data.risks.map((r: RiskWithOwner) => ({
           ...r,
           owner: null,
@@ -727,7 +788,6 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Action bar */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         {scanResult && (
           <p className={cn(
