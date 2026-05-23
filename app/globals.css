@@ -1,58 +1,50 @@
 @import "tailwindcss";
 
-:root {
-  /* Enable IT brand color — deep navy blue derived from enableitgh.com */
-  --brand: #0a1628;
-  --brand-mid: #112240;
-  --brand-light: #1a3560;
-  --brand-subtle: #e8edf5;
+@layer base {
+  :root {
+    --brand: #0a1628;
+    --brand-mid: #112240;
+    --brand-light: #1a3560;
+    --brand-subtle: #e8edf5;
+    --foreground: #0f172a;
+    --muted: #64748b;
+    --muted-foreground: #94a3b8;
+    --border: #e2e8f0;
+    --input: #f8fafc;
+    --background: #f8fafc;
+    --card: #ffffff;
+    --card-border: #e2e8f0;
+  }
 
-  --foreground: #0f172a;
-  --muted: #64748b;
-  --muted-foreground: #94a3b8;
-  --border: #e2e8f0;
-  --input: #f8fafc;
-  --background: #f8fafc;
-  --card: #ffffff;
-  --card-border: #e2e8f0;
-}
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-/* Thin scrollbar for sidebar and tables */
-::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 2px;
+  }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+  }
 
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 2px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted-foreground);
-}
-
-/* Focus ring consistent with brand */
-*:focus-visible {
-  outline: 2px solid var(--brand-light);
-  outline-offset: 2px;
-  border-radius: 4px;
+  *:focus-visible {
+    outline: 2px solid var(--brand-light);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }

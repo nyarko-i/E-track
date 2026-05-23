@@ -1,0 +1,294 @@
+// Database schema for E-Track project management platform.
+// ORM: Prisma | Database: PostgreSQL (Supabase)
+// To apply changes: npx prisma migrate dev --name <migration-name>
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  DELIVERY_OWNER
+  VIEWER
+}
+
+enum ProjectStatus {
+  ON_TRACK
+  AT_RISK
+  DELAYED
+  COMPLETED
+  AWAITING_HARDWARE
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RiskStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum ReportType {
+  WEEKLY_SUMMARY
+  PROJECT_SNAPSHOT
+  RISK_REPORT
+}
+
+enum UpdateSource {
+  MANUAL
+  AI_MINUTES
+}
+
+// ---------------------------------------------------------------------------
+// Users
+// Populated on first sign-in via Google OAuth. Role defaults to VIEWER
+// until an admin promotes the user.
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  image         String?
+  role          Role      @default(VIEWER)
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  lastLogin     DateTime?
+
+  // NextAuth relations
+  accounts Account[]
+  sessions Session[]
+
+  // Application relations
+  ownedProjects    Project[]        @relation("ProjectOwner")
+  createdProjects  Project[]        @relation("ProjectCreator")
+  updates          ProjectUpdate[]
+  minutesSubmitted MeetingMinutes[]
+  reportsGenerated Report[]
+  assignedRisks    Risk[]
+
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// NextAuth required tables
+// ---------------------------------------------------------------------------
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Projects
+// Central entity. Status is auto-calculated by the application layer
+// based on milestones, dates, and open risks.
+// ---------------------------------------------------------------------------
+
+model Project {
+  id              String        @id @default(cuid())
+  doNumber        String        @unique
+  name            String
+  clientName      String
+  ownerId         String
+  createdById     String
+  status          ProjectStatus @default(ON_TRACK)
+  priority        Priority      @default(MEDIUM)
+  startDate       DateTime
+  endDate         DateTime?
+  progressPercent Int           @default(0)
+  isArchived      Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  owner     User @relation("ProjectOwner", fields: [ownerId], references: [id])
+  createdBy User @relation("ProjectCreator", fields: [createdById], references: [id])
+
+  milestones Milestone[]
+  updates    ProjectUpdate[]
+  risks      Risk[]
+  minutes    MeetingMinutes[]
+  reports    ReportProject[]
+
+  @@map("projects")
+}
+
+// ---------------------------------------------------------------------------
+// Milestones
+// Ordered checklist per project. Completion percentage is derived
+// from the ratio of completed milestones to total milestones.
+// ---------------------------------------------------------------------------
+
+model Milestone {
+  id          String    @id @default(cuid())
+  projectId   String
+  title       String
+  isCompleted Boolean   @default(false)
+  completedAt DateTime?
+  orderIndex  Int
+  createdAt   DateTime  @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("milestones")
+}
+
+// ---------------------------------------------------------------------------
+// Project Updates
+// Chronological log of progress entries. Can be created manually
+// or automatically populated from AI-processed meeting minutes.
+// ---------------------------------------------------------------------------
+
+model ProjectUpdate {
+  id             String        @id @default(cuid())
+  projectId      String
+  authorId       String
+  updateDate     DateTime
+  progressNotes  String?       @db.Text
+  priorityNotes  String?       @db.Text
+  risksNotes     String?       @db.Text
+  statusSnapshot ProjectStatus
+  source         UpdateSource  @default(MANUAL)
+  createdAt      DateTime      @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [authorId], references: [id])
+
+  @@map("project_updates")
+}
+
+// ---------------------------------------------------------------------------
+// Risks
+// Structured risk register per project. Risks can be manually created
+// or surfaced automatically by the AI risk detection engine.
+// ---------------------------------------------------------------------------
+
+model Risk {
+  id          String       @id @default(cuid())
+  projectId   String
+  ownerId     String?
+  title       String
+  description String?      @db.Text
+  severity    RiskSeverity @default(MEDIUM)
+  status      RiskStatus   @default(OPEN)
+  aiDetected  Boolean      @default(false)
+  resolvedAt  DateTime?
+  createdAt   DateTime     @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner   User?   @relation(fields: [ownerId], references: [id])
+
+  @@map("risks")
+}
+
+// ---------------------------------------------------------------------------
+// Meeting Minutes
+// Stores raw meeting notes alongside the structured AI-extracted output.
+// Once reviewed and applied, the extracted data is pushed to project updates
+// and the risk register.
+// ---------------------------------------------------------------------------
+
+model MeetingMinutes {
+  id               String   @id @default(cuid())
+  projectId        String
+  authorId         String
+  meetingDate      DateTime
+  rawNotes         String   @db.Text
+  aiSummary        String?  @db.Text
+  actionItems      Json?
+  risksExtracted   Json?
+  appliedToProject Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [authorId], references: [id])
+
+  @@map("meeting_minutes")
+}
+
+// ---------------------------------------------------------------------------
+// Reports
+// Archive of all AI-generated reports. Linked to projects via
+// a join table to support multi-project reports.
+// ---------------------------------------------------------------------------
+
+model Report {
+  id          String     @id @default(cuid())
+  title       String
+  generatedBy String
+  reportType  ReportType
+  content     String     @db.Text
+  createdAt   DateTime   @default(now())
+
+  generator User            @relation(fields: [generatedBy], references: [id])
+  projects  ReportProject[]
+
+  @@map("reports")
+}
+
+model ReportProject {
+  reportId  String
+  projectId String
+
+  report  Report  @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, projectId])
+  @@map("report_projects")
+}

@@ -9,7 +9,6 @@ export const metadata = {
 export default async function LoginPage() {
   const session = await auth()
 
-  // Already authenticated — send to dashboard.
   if (session?.user) {
     redirect("/")
   }
