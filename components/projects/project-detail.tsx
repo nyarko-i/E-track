@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client"
 
 import { useState } from "react"
@@ -13,6 +12,7 @@ import {
   RiFileTextLine,
   RiRobotLine,
   RiDeleteBinLine,
+  RiSparklingLine,
 } from "react-icons/ri"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -49,19 +49,42 @@ type Tab = "milestones" | "updates" | "risks" | "minutes"
 // Main component
 // ---------------------------------------------------------------------------
 
-export function ProjectDetail({ project, users, currentUserId, canEdit }: Props) {
+export function ProjectDetail({ project, users, canEdit }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>("milestones")
   const [localProject, setLocalProject] = useState(project)
+  const [aiSummary, setAiSummary] = useState<string | null>(null)
+  const [loadingSummary, setLoadingSummary] = useState(false)
+  const [showSummaryModal, setShowSummaryModal] = useState(false)
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "milestones", label: "Milestones", count: localProject.milestones.length },
     { id: "updates", label: "Updates", count: localProject.updates.length },
     { id: "risks", label: "Risks", count: localProject.risks.filter(r => r.status !== "RESOLVED").length },
-    { id: "minutes", label: "Meeting Minutes", count: localProject.minutes.length },
+    { id: "minutes", label: "Minutes", count: localProject.minutes.length },
   ]
 
+  const handleAiSummary = async () => {
+    setLoadingSummary(true)
+    setShowSummaryModal(true)
+    setAiSummary(null)
+    try {
+      const res = await fetch("/api/ai/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: localProject.id }),
+      })
+      const data = await res.json()
+      if (res.ok) setAiSummary(data.summary)
+      else setAiSummary("Failed to generate summary. Please try again.")
+    } catch {
+      setAiSummary("Something went wrong. Please try again.")
+    } finally {
+      setLoadingSummary(false)
+    }
+  }
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* Back link */}
       <Link
         href="/"
@@ -72,9 +95,9 @@ export function ProjectDetail({ project, users, currentUserId, canEdit }: Props)
       </Link>
 
       {/* Project header */}
-      <div className="bg-white border border-[#e2e8f0] rounded-xl p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-2">
+      <div className="bg-white border border-[#e2e8f0] rounded-xl p-4 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-2 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-mono text-[#64748b] bg-[#f8fafc] border border-[#e2e8f0] px-2 py-0.5 rounded">
                 {localProject.doNumber}
@@ -88,31 +111,42 @@ export function ProjectDetail({ project, users, currentUserId, canEdit }: Props)
                 className={getPriorityClasses(localProject.priority)}
               />
             </div>
-            <h1 className="text-xl font-semibold text-[#0f172a]">
+            <h1 className="text-lg sm:text-xl font-semibold text-[#0f172a] leading-tight">
               {localProject.clientName}
             </h1>
             <p className="text-sm text-[#64748b]">{localProject.name}</p>
           </div>
 
-          <div className="text-right shrink-0">
-            <p className="text-xs text-[#94a3b8]">Owner</p>
-            <p className="text-sm font-medium text-[#0f172a] mt-0.5">
-              {localProject.owner.name ?? localProject.owner.email}
-            </p>
+          {/* AI Summary button + owner */}
+          <div className="flex flex-col items-end gap-2 shrink-0">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleAiSummary}
+              loading={loadingSummary}
+              className="text-[#1a3560] border-[#c5d0e0] whitespace-nowrap"
+            >
+              <RiSparklingLine size={14} />
+              <span className="hidden sm:inline">AI Summary</span>
+            </Button>
+            <div className="text-right">
+              <p className="text-xs text-[#94a3b8]">Owner</p>
+              <p className="text-sm font-medium text-[#0f172a] mt-0.5">
+                {localProject.owner.name ?? localProject.owner.email}
+              </p>
+            </div>
           </div>
         </div>
 
         {/* Progress + dates */}
-        <div className="mt-5 pt-5 border-t border-[#f1f5f9] grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="sm:col-span-1">
+        <div className="mt-4 sm:mt-5 pt-4 sm:pt-5 border-t border-[#f1f5f9] grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div>
             <p className="text-xs text-[#94a3b8] mb-1.5">Overall Progress</p>
             <ProgressBar value={localProject.progressPercent} showLabel />
           </div>
           <div>
             <p className="text-xs text-[#94a3b8]">Start Date</p>
-            <p className="text-sm text-[#0f172a] mt-0.5">
-              {formatDate(localProject.startDate)}
-            </p>
+            <p className="text-sm text-[#0f172a] mt-0.5">{formatDate(localProject.startDate)}</p>
           </div>
           <div>
             <p className="text-xs text-[#94a3b8]">End Date</p>
@@ -123,14 +157,14 @@ export function ProjectDetail({ project, users, currentUserId, canEdit }: Props)
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 border-b border-[#e2e8f0]">
+      {/* Tabs — scrollable on mobile */}
+      <div className="flex gap-0.5 border-b border-[#e2e8f0] overflow-x-auto scrollbar-none">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              "px-4 py-2.5 text-sm font-medium border-b-2 transition-colors duration-150 -mb-px",
+              "px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors duration-150 -mb-px whitespace-nowrap",
               activeTab === tab.id
                 ? "border-[#0a1628] text-[#0a1628]"
                 : "border-transparent text-[#64748b] hover:text-[#0f172a]"
@@ -139,7 +173,7 @@ export function ProjectDetail({ project, users, currentUserId, canEdit }: Props)
             {tab.label}
             {tab.count !== undefined && tab.count > 0 && (
               <span className={cn(
-                "ml-2 text-xs px-1.5 py-0.5 rounded-full",
+                "ml-1.5 text-xs px-1.5 py-0.5 rounded-full",
                 activeTab === tab.id
                   ? "bg-[#e8edf5] text-[#0a1628]"
                   : "bg-[#f1f5f9] text-[#64748b]"
@@ -187,6 +221,30 @@ export function ProjectDetail({ project, users, currentUserId, canEdit }: Props)
           canEdit={canEdit}
         />
       )}
+
+      {/* AI Summary modal */}
+      <Modal
+        isOpen={showSummaryModal}
+        onClose={() => setShowSummaryModal(false)}
+        title="AI Project Summary"
+        size="md"
+      >
+        <div className="flex flex-col gap-3">
+          {loadingSummary ? (
+            <div className="flex items-center gap-3 py-4">
+              <span className="inline-block w-4 h-4 border-2 border-[#0a1628] border-t-transparent rounded-full animate-spin shrink-0" />
+              <p className="text-sm text-[#64748b]">Generating summary...</p>
+            </div>
+          ) : (
+            <p className="text-sm text-[#0f172a] leading-relaxed">{aiSummary}</p>
+          )}
+          <div className="flex justify-end pt-2">
+            <Button variant="secondary" size="sm" onClick={() => setShowSummaryModal(false)}>
+              Close
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }
@@ -292,10 +350,7 @@ function MilestonesTab({ milestones, projectId, canEdit, onUpdate }: MilestonesT
       ) : (
         <div className="bg-white border border-[#e2e8f0] rounded-xl divide-y divide-[#f1f5f9]">
           {localMilestones.map((milestone) => (
-            <div
-              key={milestone.id}
-              className="flex items-center gap-3 px-5 py-3.5 group"
-            >
+            <div key={milestone.id} className="flex items-center gap-3 px-4 sm:px-5 py-3.5 group">
               <button
                 onClick={() => canEdit && handleToggle(milestone)}
                 disabled={!canEdit || toggling === milestone.id}
@@ -307,26 +362,20 @@ function MilestonesTab({ milestones, projectId, canEdit, onUpdate }: MilestonesT
                     : "text-[#cbd5e1] hover:text-[#0a1628]"
                 )}
               >
-                {milestone.isCompleted ? (
-                  <RiCheckboxCircleLine size={20} />
-                ) : (
-                  <RiCheckboxBlankCircleLine size={20} />
-                )}
+                {milestone.isCompleted
+                  ? <RiCheckboxCircleLine size={20} />
+                  : <RiCheckboxBlankCircleLine size={20} />}
               </button>
 
-              <span
-                className={cn(
-                  "flex-1 text-sm",
-                  milestone.isCompleted
-                    ? "line-through text-[#94a3b8]"
-                    : "text-[#0f172a]"
-                )}
-              >
+              <span className={cn(
+                "flex-1 text-sm",
+                milestone.isCompleted ? "line-through text-[#94a3b8]" : "text-[#0f172a]"
+              )}>
                 {milestone.title}
               </span>
 
               {milestone.completedAt && (
-                <span className="text-xs text-[#94a3b8]">
+                <span className="text-xs text-[#94a3b8] hidden sm:inline">
                   {formatDate(milestone.completedAt)}
                 </span>
               )}
@@ -359,12 +408,8 @@ function MilestonesTab({ milestones, projectId, canEdit, onUpdate }: MilestonesT
             onKeyDown={(e) => { if (e.key === "Enter") handleAdd() }}
           />
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setShowAdd(false)}>
-              Cancel
-            </Button>
-            <Button size="sm" onClick={handleAdd} loading={adding}>
-              Add
-            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setShowAdd(false)}>Cancel</Button>
+            <Button size="sm" onClick={handleAdd} loading={adding}>Add</Button>
           </div>
         </div>
       </Modal>
@@ -396,9 +441,8 @@ function UpdatesTab({ updates, projectId, status, canEdit, onUpdate }: UpdatesTa
   const [progressNotes, setProgressNotes] = useState("")
   const [priorityNotes, setPriorityNotes] = useState("")
   const [risksNotes, setRisksNotes] = useState("")
-  const [updateDate, setUpdateDate] = useState(
-    new Date().toISOString().split("T")[0]
-  )
+  const [updateDate, setUpdateDate] = useState(new Date().toISOString().split("T")[0])
+  const [statusSnapshot, setStatusSnapshot] = useState(status)
 
   const statusOptions = [
     { value: "ON_TRACK", label: "On Track" },
@@ -407,7 +451,6 @@ function UpdatesTab({ updates, projectId, status, canEdit, onUpdate }: UpdatesTa
     { value: "COMPLETED", label: "Completed" },
     { value: "AWAITING_HARDWARE", label: "Awaiting Hardware" },
   ]
-  const [statusSnapshot, setStatusSnapshot] = useState(status)
 
   const handleSubmit = async () => {
     setSubmitting(true)
@@ -415,14 +458,7 @@ function UpdatesTab({ updates, projectId, status, canEdit, onUpdate }: UpdatesTa
       const res = await fetch("/api/updates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId,
-          updateDate,
-          progressNotes,
-          priorityNotes,
-          risksNotes,
-          statusSnapshot,
-        }),
+        body: JSON.stringify({ projectId, updateDate, progressNotes, priorityNotes, risksNotes, statusSnapshot }),
       })
       if (!res.ok) return
       const update = await res.json()
@@ -458,11 +494,8 @@ function UpdatesTab({ updates, projectId, status, canEdit, onUpdate }: UpdatesTa
       ) : (
         <div className="flex flex-col gap-3">
           {localUpdates.map((update) => (
-            <div
-              key={update.id}
-              className="bg-white border border-[#e2e8f0] rounded-xl p-5"
-            >
-              <div className="flex items-center justify-between mb-3">
+            <div key={update.id} className="bg-white border border-[#e2e8f0] rounded-xl p-4 sm:p-5">
+              <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-[#0f172a]">
                     {update.author.name ?? "Unknown"}
@@ -474,33 +507,24 @@ function UpdatesTab({ updates, projectId, status, canEdit, onUpdate }: UpdatesTa
                     </span>
                   )}
                 </div>
-                <span className="text-xs text-[#94a3b8]">
-                  {formatDate(update.updateDate)}
-                </span>
+                <span className="text-xs text-[#94a3b8]">{formatDate(update.updateDate)}</span>
               </div>
-
               <div className="flex flex-col gap-2">
                 {update.progressNotes && (
                   <div>
-                    <p className="text-xs font-medium text-[#64748b] uppercase tracking-wide mb-1">
-                      Progress
-                    </p>
+                    <p className="text-xs font-medium text-[#64748b] uppercase tracking-wide mb-1">Progress</p>
                     <p className="text-sm text-[#0f172a]">{update.progressNotes}</p>
                   </div>
                 )}
                 {update.priorityNotes && (
                   <div>
-                    <p className="text-xs font-medium text-[#64748b] uppercase tracking-wide mb-1">
-                      Priorities
-                    </p>
+                    <p className="text-xs font-medium text-[#64748b] uppercase tracking-wide mb-1">Priorities</p>
                     <p className="text-sm text-[#0f172a]">{update.priorityNotes}</p>
                   </div>
                 )}
                 {update.risksNotes && (
                   <div>
-                    <p className="text-xs font-medium text-[#64748b] uppercase tracking-wide mb-1">
-                      Risks / Blockers
-                    </p>
+                    <p className="text-xs font-medium text-[#64748b] uppercase tracking-wide mb-1">Risks / Blockers</p>
                     <p className="text-sm text-[#0f172a]">{update.risksNotes}</p>
                   </div>
                 )}
@@ -510,55 +534,18 @@ function UpdatesTab({ updates, projectId, status, canEdit, onUpdate }: UpdatesTa
         </div>
       )}
 
-      <Modal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        title="Log Progress Update"
-        size="lg"
-      >
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="Log Progress Update" size="lg">
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-4">
-            <Input
-              label="Update Date"
-              type="date"
-              value={updateDate}
-              onChange={(e) => setUpdateDate(e.target.value)}
-            />
-            <Select
-              label="Current Status"
-              options={statusOptions}
-              value={statusSnapshot}
-              onChange={(e) => setStatusSnapshot(e.target.value)}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input label="Update Date" type="date" value={updateDate} onChange={(e) => setUpdateDate(e.target.value)} />
+            <Select label="Current Status" options={statusOptions} value={statusSnapshot} onChange={(e) => setStatusSnapshot(e.target.value)} />
           </div>
-          <Textarea
-            label="Progress Notes"
-            placeholder="What progress was made this period?"
-            value={progressNotes}
-            onChange={(e) => setProgressNotes(e.target.value)}
-            rows={3}
-          />
-          <Textarea
-            label="Priorities"
-            placeholder="What are the current priorities?"
-            value={priorityNotes}
-            onChange={(e) => setPriorityNotes(e.target.value)}
-            rows={3}
-          />
-          <Textarea
-            label="Risks / Blockers"
-            placeholder="Any risks or blockers to flag?"
-            value={risksNotes}
-            onChange={(e) => setRisksNotes(e.target.value)}
-            rows={3}
-          />
+          <Textarea label="Progress Notes" placeholder="What progress was made this period?" value={progressNotes} onChange={(e) => setProgressNotes(e.target.value)} rows={3} />
+          <Textarea label="Priorities" placeholder="What are the current priorities?" value={priorityNotes} onChange={(e) => setPriorityNotes(e.target.value)} rows={3} />
+          <Textarea label="Risks / Blockers" placeholder="Any risks or blockers to flag?" value={risksNotes} onChange={(e) => setRisksNotes(e.target.value)} rows={3} />
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="secondary" size="sm" onClick={() => setShowModal(false)}>
-              Cancel
-            </Button>
-            <Button size="sm" onClick={handleSubmit} loading={submitting}>
-              Save Update
-            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setShowModal(false)}>Cancel</Button>
+            <Button size="sm" onClick={handleSubmit} loading={submitting}>Save Update</Button>
           </div>
         </div>
       </Modal>
@@ -586,6 +573,8 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
   const [localRisks, setLocalRisks] = useState(risks)
   const [showModal, setShowModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const [scanResult, setScanResult] = useState<string | null>(null)
 
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -634,6 +623,42 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
     }
   }
 
+  const handleScan = async () => {
+    setScanning(true)
+    setScanResult(null)
+    try {
+      const res = await fetch("/api/ai/risks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setScanResult("Scan failed. Please try again.")
+        return
+      }
+      if (data.risks && data.risks.length > 0) {
+        // Merge newly detected risks into local state.
+        const newRisks = data.risks.map((r: RiskWithOwner) => ({
+          ...r,
+          owner: null,
+          aiDetected: true,
+          status: "OPEN",
+        }))
+        const updated = [...newRisks, ...localRisks]
+        setLocalRisks(updated)
+        onUpdate(updated)
+        setScanResult(`${data.risks.length} new risk${data.risks.length !== 1 ? "s" : ""} detected and added to the register.`)
+      } else {
+        setScanResult("No additional risks detected. The project looks good.")
+      }
+    } catch {
+      setScanResult("Something went wrong. Please try again.")
+    } finally {
+      setScanning(false)
+    }
+  }
+
   const handleStatusChange = async (risk: RiskWithOwner, newStatus: string) => {
     try {
       const res = await fetch(`/api/risks/${risk.id}`, {
@@ -643,8 +668,9 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
       })
       if (!res.ok) return
       const updated = await res.json()
-      setLocalRisks((prev) => prev.map((r) => (r.id === risk.id ? updated : r)))
-      onUpdate(localRisks.map((r) => (r.id === risk.id ? updated : r)))
+      const next = localRisks.map((r) => (r.id === risk.id ? updated : r))
+      setLocalRisks(next)
+      onUpdate(next)
     } catch {}
   }
 
@@ -667,32 +693,57 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        {canEdit && (
-          <Button variant="secondary" size="sm" onClick={() => setShowModal(true)}>
-            <RiAddLine size={14} />
-            Add Risk
-          </Button>
+      {/* Action bar */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        {scanResult && (
+          <p className={cn(
+            "text-sm px-3 py-2 rounded-lg border flex-1",
+            scanResult.includes("No additional")
+              ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+              : scanResult.includes("failed") || scanResult.includes("wrong")
+              ? "text-red-600 bg-red-50 border-red-200"
+              : "text-[#1a3560] bg-[#e8edf5] border-[#c5d0e0]"
+          )}>
+            {scanResult}
+          </p>
         )}
+        <div className="flex items-center gap-2 ml-auto">
+          {canEdit && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleScan}
+              loading={scanning}
+              className="text-[#1a3560]"
+            >
+              <RiRobotLine size={14} />
+              Scan for Risks
+            </Button>
+          )}
+          {canEdit && (
+            <Button variant="secondary" size="sm" onClick={() => setShowModal(true)}>
+              <RiAddLine size={14} />
+              Add Risk
+            </Button>
+          )}
+        </div>
       </div>
 
       {localRisks.length === 0 ? (
         <EmptyState
           icon={RiAlertLine}
           title="No risks logged"
-          description="Add risks or blockers to track them on this project."
+          description="Add risks manually or use AI to scan for potential issues."
         />
       ) : (
         <div className="flex flex-col gap-3">
           {open.length > 0 && (
             <div className="bg-white border border-[#e2e8f0] rounded-xl divide-y divide-[#f1f5f9]">
               {open.map((risk) => (
-                <div key={risk.id} className="p-5 flex items-start gap-4">
-                  <div className="flex-1 flex flex-col gap-1">
+                <div key={risk.id} className="p-4 sm:p-5 flex items-start gap-3 sm:gap-4">
+                  <div className="flex-1 flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-[#0f172a]">
-                        {risk.title}
-                      </span>
+                      <span className="text-sm font-medium text-[#0f172a]">{risk.title}</span>
                       <Badge
                         label={severityLabel[risk.severity]}
                         className={getRiskSeverityClasses(risk.severity)}
@@ -700,7 +751,7 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
                       {risk.aiDetected && (
                         <span className="inline-flex items-center gap-1 text-xs text-[#1a3560] bg-[#e8edf5] px-2 py-0.5 rounded-full">
                           <RiRobotLine size={11} />
-                          AI detected
+                          AI
                         </span>
                       )}
                     </div>
@@ -712,22 +763,18 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
                     </p>
                   </div>
 
-                  {canEdit && (
+                  {canEdit ? (
                     <select
                       value={risk.status}
                       onChange={(e) => handleStatusChange(risk, e.target.value)}
-                      className="text-xs border border-[#e2e8f0] rounded-lg px-2 py-1.5 bg-white text-[#0f172a] focus:outline-none focus:ring-2 focus:ring-[#1a3560] cursor-pointer"
+                      className="text-xs border border-[#e2e8f0] rounded-lg px-2 py-1.5 bg-white text-[#0f172a] focus:outline-none focus:ring-2 focus:ring-[#1a3560] cursor-pointer shrink-0"
                     >
                       {statusOptions.map((o) => (
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
                     </select>
-                  )}
-
-                  {!canEdit && (
-                    <span className="text-xs text-[#64748b]">
-                      {statusLabel[risk.status]}
-                    </span>
+                  ) : (
+                    <span className="text-xs text-[#64748b] shrink-0">{statusLabel[risk.status]}</span>
                   )}
                 </div>
               ))}
@@ -741,11 +788,9 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
               </p>
               <div className="bg-white border border-[#e2e8f0] rounded-xl divide-y divide-[#f1f5f9] opacity-60">
                 {resolved.map((risk) => (
-                  <div key={risk.id} className="p-5 flex items-center gap-3">
-                    <span className="text-sm line-through text-[#94a3b8] flex-1">
-                      {risk.title}
-                    </span>
-                    <span className="text-xs text-[#94a3b8]">
+                  <div key={risk.id} className="p-4 sm:p-5 flex items-center gap-3">
+                    <span className="text-sm line-through text-[#94a3b8] flex-1">{risk.title}</span>
+                    <span className="text-xs text-[#94a3b8] shrink-0">
                       {risk.resolvedAt ? formatDate(risk.resolvedAt) : ""}
                     </span>
                   </div>
@@ -756,12 +801,7 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
         </div>
       )}
 
-      <Modal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        title="Add Risk"
-        size="md"
-      >
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="Add Risk" size="md">
         <div className="flex flex-col gap-4">
           <Input
             label="Risk title"
@@ -777,27 +817,13 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
             rows={3}
             hint="Optional"
           />
-          <div className="grid grid-cols-2 gap-4">
-            <Select
-              label="Severity"
-              options={severityOptions}
-              value={severity}
-              onChange={(e) => setSeverity(e.target.value)}
-            />
-            <Select
-              label="Assign to"
-              options={userOptions}
-              value={riskOwnerId}
-              onChange={(e) => setRiskOwnerId(e.target.value)}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Select label="Severity" options={severityOptions} value={severity} onChange={(e) => setSeverity(e.target.value)} />
+            <Select label="Assign to" options={userOptions} value={riskOwnerId} onChange={(e) => setRiskOwnerId(e.target.value)} />
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="secondary" size="sm" onClick={() => setShowModal(false)}>
-              Cancel
-            </Button>
-            <Button size="sm" onClick={handleAdd} loading={submitting}>
-              Add Risk
-            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setShowModal(false)}>Cancel</Button>
+            <Button size="sm" onClick={handleAdd} loading={submitting}>Add Risk</Button>
           </div>
         </div>
       </Modal>
@@ -823,9 +849,7 @@ function MinutesTab({ minutes, projectId, canEdit }: MinutesTabProps) {
   const [localMinutes, setLocalMinutes] = useState(minutes)
   const [showModal, setShowModal] = useState(false)
   const [rawNotes, setRawNotes] = useState("")
-  const [meetingDate, setMeetingDate] = useState(
-    new Date().toISOString().split("T")[0]
-  )
+  const [meetingDate, setMeetingDate] = useState(new Date().toISOString().split("T")[0])
   const [submitting, setSubmitting] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
 
@@ -868,23 +892,20 @@ function MinutesTab({ minutes, projectId, canEdit }: MinutesTabProps) {
       ) : (
         <div className="flex flex-col gap-3">
           {localMinutes.map((entry) => (
-            <div
-              key={entry.id}
-              className="bg-white border border-[#e2e8f0] rounded-xl overflow-hidden"
-            >
+            <div key={entry.id} className="bg-white border border-[#e2e8f0] rounded-xl overflow-hidden">
               <button
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[#f8fafc] transition-colors"
+                className="w-full px-4 sm:px-5 py-4 flex items-center justify-between text-left hover:bg-[#f8fafc] transition-colors gap-3"
                 onClick={() => setExpanded(expanded === entry.id ? null : entry.id)}
               >
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col gap-0.5 min-w-0">
                   <p className="text-sm font-medium text-[#0f172a]">
                     Meeting — {formatDate(entry.meetingDate)}
                   </p>
                   <p className="text-xs text-[#64748b]">
-                    Added by {entry.author.name} · {formatDate(entry.createdAt)}
+                    {entry.author.name} · {formatDate(entry.createdAt)}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
                   {entry.appliedToProject && (
                     <span className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                       Applied
@@ -893,14 +914,14 @@ function MinutesTab({ minutes, projectId, canEdit }: MinutesTabProps) {
                   {entry.aiSummary && (
                     <span className="inline-flex items-center gap-1 text-xs text-[#1a3560] bg-[#e8edf5] px-2 py-0.5 rounded-full">
                       <RiRobotLine size={11} />
-                      AI processed
+                      AI
                     </span>
                   )}
                 </div>
               </button>
 
               {expanded === entry.id && (
-                <div className="px-5 pb-5 border-t border-[#f1f5f9] pt-4 flex flex-col gap-4">
+                <div className="px-4 sm:px-5 pb-5 border-t border-[#f1f5f9] pt-4 flex flex-col gap-4">
                   {entry.aiSummary && (
                     <div>
                       <p className="text-xs font-medium text-[#64748b] uppercase tracking-wide mb-1.5">
@@ -913,9 +934,7 @@ function MinutesTab({ minutes, projectId, canEdit }: MinutesTabProps) {
                     <p className="text-xs font-medium text-[#64748b] uppercase tracking-wide mb-1.5">
                       Raw Notes
                     </p>
-                    <p className="text-sm text-[#64748b] whitespace-pre-wrap">
-                      {entry.rawNotes}
-                    </p>
+                    <p className="text-sm text-[#64748b] whitespace-pre-wrap">{entry.rawNotes}</p>
                   </div>
                 </div>
               )}
@@ -924,12 +943,7 @@ function MinutesTab({ minutes, projectId, canEdit }: MinutesTabProps) {
         </div>
       )}
 
-      <Modal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        title="Add Meeting Minutes"
-        size="xl"
-      >
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="Add Meeting Minutes" size="xl">
         <div className="flex flex-col gap-4">
           <Input
             label="Meeting Date"
@@ -942,15 +956,11 @@ function MinutesTab({ minutes, projectId, canEdit }: MinutesTabProps) {
             placeholder="Paste your meeting transcript, Teams/Zoom notes, or handwritten notes here. AI will extract action items, risks, and progress updates automatically."
             value={rawNotes}
             onChange={(e) => setRawNotes(e.target.value)}
-            rows={12}
+            rows={10}
           />
-          <p className="text-xs text-[#94a3b8]">
-            AI processing runs automatically after submission.
-          </p>
+          <p className="text-xs text-[#94a3b8]">AI processing runs automatically after submission.</p>
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setShowModal(false)}>
-              Cancel
-            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setShowModal(false)}>Cancel</Button>
             <Button size="sm" onClick={handleSubmit} loading={submitting}>
               Submit & Process
             </Button>

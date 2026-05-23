@@ -109,7 +109,7 @@ export function NewProjectForm({ users, currentUserId }: Props) {
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
                 label="DO Number"
                 placeholder="e.g. DO-0047796"
@@ -145,7 +145,7 @@ export function NewProjectForm({ users, currentUserId }: Props) {
               onChange={(e) => setOwnerId(e.target.value)}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
                 label="Start Date"
                 type="date"
