@@ -24,12 +24,13 @@ export function proxy(request: NextRequest) {
 
   // Allow Next.js internals and static assets through.
   if (
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon.ico") ||
-    pathname.startsWith("/public")
-  ) {
-    return NextResponse.next()
-  }
+  pathname.startsWith("/_next") ||
+  pathname.startsWith("/favicon.ico") ||
+  pathname.startsWith("/public") ||
+  pathname === "/logo.png"
+) {
+  return NextResponse.next()
+}
 
   const sessionCookie = request.cookies.get(SESSION_COOKIE)?.value
 

@@ -2,6 +2,7 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
@@ -49,7 +50,6 @@ export function Sidebar({
     return pathname.startsWith(href)
   }
 
-  // Close mobile drawer on route change.
   useEffect(() => {
     onMobileClose()
   }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -107,12 +107,10 @@ export function Sidebar({
 
   return (
     <>
-      {/* ------------------------------------------------------------------ */}
-      {/* Desktop sidebar                                                      */}
-      {/* ------------------------------------------------------------------ */}
+      {/* Desktop sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex fixed left-0 top-0 h-screen bg-[#0a1628] flex-col z-40 ",
+          "hidden lg:flex fixed left-0 top-0 h-screen bg-[#0a1628] flex-col z-40",
           "transition-all duration-300 ease-in-out",
           collapsed ? "w-16" : "w-56"
         )}
@@ -126,6 +124,15 @@ export function Sidebar({
         >
           {!collapsed ? (
             <>
+              <Image
+                src="/logo.png"
+                alt="E-Track Logo"
+                width={56}
+                height={56}
+                unoptimized
+                priority
+                className="rounded-xl object-contain mb-3"
+              />
               <p className="text-white text-base font-bold leading-none tracking-wide">
                 E-Track
               </p>
@@ -134,7 +141,15 @@ export function Sidebar({
               </p>
             </>
           ) : (
-            <span className="text-white text-xs font-bold">ET</span>
+            <Image
+              src="/logo.png"
+              alt="E-Track"
+              width={32}
+              height={32}
+              unoptimized
+              priority
+              className="rounded-lg object-contain"
+            />
           )}
         </div>
 
@@ -145,31 +160,24 @@ export function Sidebar({
 
         {/* Collapse toggle */}
         <div className="px-2 py-3 border-t border-white/10">
-          {/* Collapse toggle — floating button on the right edge of the sidebar */}
-        <button
-          onClick={() => onCollapse(!collapsed)}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className={[
-            "absolute -right-3 top-6 z-50",
-            "w-6 h-6 rounded-full",
-            "bg-white border border-[#e2e8f0] shadow-sm",
-            "flex items-center justify-center",
-            "text-[#64748b] hover:text-[#0a1628] hover:border-[#0a1628]",
-            "transition-colors duration-150",
-          ].join(" ")}
-        >
-          {collapsed ? (
-            <RiArrowRightSLine size={14} />
-          ) : (
-            <RiArrowLeftSLine size={14} />
-          )}
-        </button>
+          <button
+            onClick={() => onCollapse(!collapsed)}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={[
+              "absolute -right-3 top-6 z-50",
+              "w-6 h-6 rounded-full",
+              "bg-white border border-[#e2e8f0] shadow-sm",
+              "flex items-center justify-center",
+              "text-[#64748b] hover:text-[#0a1628] hover:border-[#0a1628]",
+              "transition-colors duration-150",
+            ].join(" ")}
+          >
+            {collapsed ? <RiArrowRightSLine size={14} /> : <RiArrowLeftSLine size={14} />}
+          </button>
         </div>
       </aside>
 
-      {/* ------------------------------------------------------------------ */}
-      {/* Mobile drawer overlay                                               */}
-      {/* ------------------------------------------------------------------ */}
+      {/* Mobile drawer */}
       {mobileOpen && (
         <div
           ref={overlayRef}
@@ -179,15 +187,23 @@ export function Sidebar({
             if (e.target === overlayRef.current) onMobileClose()
           }}
         >
-          {/* Drawer panel */}
           <div className="w-64 h-full bg-[#0a1628] flex flex-col shadow-xl">
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-5 border-b border-white/10">
-              <div>
-                <p className="text-white text-sm font-semibold leading-none">
-                  E-Track
-                </p>
-                <p className="text-white/40 text-[10px] mt-0.5">Enable IT Ghana</p>
+              <div className="flex flex-col items-start gap-2">
+                <Image
+                  src="/logo.png"
+                  alt="E-Track Logo"
+                  width={44}
+                  height={44}
+                  unoptimized
+                  priority
+                  className="rounded-xl object-contain"
+                />
+                <div>
+                  <p className="text-white text-sm font-semibold leading-none">E-Track</p>
+                  <p className="text-white/40 text-[10px] mt-0.5">Enable IT Ghana</p>
+                </div>
               </div>
               <button
                 onClick={onMobileClose}
@@ -208,7 +224,6 @@ export function Sidebar({
   )
 }
 
-// Hamburger button rendered inside the navbar on mobile.
 export function MobileMenuButton({ onClick }: { onClick: () => void }) {
   return (
     <button

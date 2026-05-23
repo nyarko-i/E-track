@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { LoginButton } from "@/components/ui/login-button"
+import { LoginLogo } from "@/components/ui/login-logo"
 
 export const metadata = {
   title: "Sign In",
@@ -16,12 +17,11 @@ export default async function LoginPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
-        {/* Card */}
         <div className="bg-white border border-[#e2e8f0] rounded-xl shadow-sm overflow-hidden">
           {/* Brand header */}
           <div className="bg-[#0a1628] px-8 py-8 text-center">
-            <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mx-auto mb-4">
-              <span className="text-white text-lg font-bold">ET</span>
+            <div className="flex justify-center mb-4">
+              <LoginLogo />
             </div>
             <h1 className="text-white text-xl font-semibold">E-Track</h1>
             <p className="text-white/50 text-sm mt-1">Enable IT Ghana</p>
@@ -29,9 +29,7 @@ export default async function LoginPage() {
 
           {/* Login form */}
           <div className="px-8 py-8">
-            <p className="text-[#0f172a] text-sm font-medium mb-1">
-              Welcome back
-            </p>
+            <p className="text-[#0f172a] text-sm font-medium mb-1">Welcome back</p>
             <p className="text-[#64748b] text-sm mb-6">
               Sign in to access the project management platform.
             </p>
