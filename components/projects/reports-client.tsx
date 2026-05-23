@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import ReactMarkdown from "react-markdown"
+import jsPDF from "jspdf"
 import {
   RiFileTextLine,
   RiAddLine,
@@ -61,6 +62,98 @@ const reportTypeBadgeClasses: Record<string, string> = {
   RISK_REPORT: "bg-red-50 text-red-700",
 }
 
+// Strips all markdown syntax and returns clean plain text lines
+// with structural metadata so the PDF renderer can style each line.
+type LineType = "h1" | "h2" | "h3" | "bullet" | "numbered" | "blank" | "text"
+
+type ParsedLine = {
+  type: LineType
+  text: string
+  bold?: boolean
+}
+
+function parseMarkdown(content: string): ParsedLine[] {
+  const result: ParsedLine[] = []
+
+  const stripInline = (str: string): string =>
+    str
+      .replace(/\*\*\*(.+?)\*\*\*/g, "$1")
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/\*(.+?)\*/g, "$1")
+      .replace(/`(.+?)`/g, "$1")
+      .trim()
+
+  const lines = content.split("\n")
+
+  for (const raw of lines) {
+    const line = raw.trim()
+
+    if (!line) {
+      result.push({ type: "blank", text: "" })
+      continue
+    }
+
+    if (line.startsWith("### ")) {
+      result.push({ type: "h3", text: stripInline(line.slice(4)) })
+      continue
+    }
+    if (line.startsWith("## ")) {
+      result.push({ type: "h2", text: stripInline(line.slice(3)) })
+      continue
+    }
+    if (line.startsWith("# ")) {
+      result.push({ type: "h1", text: stripInline(line.slice(2)) })
+      continue
+    }
+
+    // Bold-only line acting as a section heading — **1. Executive Summary**
+    const boldHeading = line.match(/^\*\*(.+?)\*\*$/)
+    if (boldHeading) {
+      result.push({ type: "h2", text: boldHeading[1] })
+      continue
+    }
+
+    if (line === "---" || line === "***" || line === "___") {
+      result.push({ type: "blank", text: "---" })
+      continue
+    }
+
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      result.push({ type: "bullet", text: stripInline(line.slice(2)) })
+      continue
+    }
+
+    if (/^\d+\.\s/.test(line)) {
+      result.push({ type: "numbered", text: stripInline(line.replace(/^\d+\.\s/, "")) })
+      continue
+    }
+
+    // Paragraph — if it contains multiple bold labels split onto separate lines.
+    const boldLabelPattern = /\*\*([^*]+?:)\*\*\s*([^*]*?)(?=\*\*|$)/g
+    const boldLabels = [...line.matchAll(/\*\*[^*]+:\*\*/g)]
+
+    if (boldLabels.length > 1) {
+      const matches = [...line.matchAll(boldLabelPattern)]
+      for (const match of matches) {
+        const label = match[1].trim()
+        const value = match[2].trim()
+        if (label || value) {
+          result.push({
+            type: "text",
+            text: value ? `${label} ${value}` : label,
+            bold: false,
+          })
+        }
+      }
+      continue
+    }
+
+    result.push({ type: "text", text: stripInline(line) })
+  }
+
+  return result
+}
+
 export function ReportsClient({ reports, projects, canGenerate }: Props) {
   const [localReports, setLocalReports] = useState(reports)
   const [showModal, setShowModal] = useState(false)
@@ -79,13 +172,197 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
   const selectAll = () => setSelectedProjectIds(projects.map((p) => p.id))
 
   const handleDownload = (report: Report) => {
-    const blob = new Blob([report.content], { type: "text/plain" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `${report.title}.txt`
-    a.click()
-    URL.revokeObjectURL(url)
+    const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" })
+
+    const pageW = doc.internal.pageSize.getWidth()
+    const pageH = doc.internal.pageSize.getHeight()
+    const marginL = 20
+    const marginR = 20
+    const marginT = 20
+    const marginB = 20
+    const contentW = pageW - marginL - marginR
+    let y = marginT
+
+    const brand = [10, 22, 40] as [number, number, number]   // #0a1628
+    const dark = [15, 23, 42] as [number, number, number]    // #0f172a
+    const muted = [100, 116, 139] as [number, number, number] // #64748b
+    const border = [226, 232, 240] as [number, number, number] // #e2e8f0
+
+    const checkPage = (needed: number) => {
+      if (y + needed > pageH - marginB) {
+        // Footer on current page before adding new one.
+        addFooter()
+        doc.addPage()
+        y = marginT
+      }
+    }
+
+    const addFooter = () => {
+      const footerY = pageH - 12
+      doc.setDrawColor(...border)
+      doc.setLineWidth(0.3)
+      doc.line(marginL, footerY - 2, pageW - marginR, footerY - 2)
+      doc.setFontSize(7.5)
+      doc.setTextColor(...muted)
+      doc.setFont("helvetica", "normal")
+      doc.text("E-Track — Internal Use Only", marginL, footerY + 2)
+      doc.text(
+        report.title,
+        pageW - marginR,
+        footerY + 2,
+        { align: "right" }
+      )
+    }
+
+    // -------------------------------------------------------------------------
+    // Cover / header block
+    // -------------------------------------------------------------------------
+    doc.setFontSize(7.5)
+    doc.setTextColor(...muted)
+    doc.setFont("helvetica", "normal")
+    doc.text("ENABLE IT GHANA — E-TRACK", marginL, y)
+    y += 7
+
+    doc.setFontSize(18)
+    doc.setTextColor(...brand)
+    doc.setFont("helvetica", "bold")
+    const titleLines = doc.splitTextToSize(report.title, contentW) as string[]
+    doc.text(titleLines, marginL, y)
+    y += titleLines.length * 8 + 2
+
+    const projectNames = report.projects
+      .map((p) => p.project.clientName)
+      .join(", ")
+    const dateStr = new Date(report.createdAt).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    })
+
+    doc.setFontSize(8.5)
+    doc.setTextColor(...muted)
+    doc.setFont("helvetica", "normal")
+    doc.text(
+      `Generated by ${report.generator.name ?? "E-Track"}   ·   Projects: ${projectNames}   ·   ${dateStr}`,
+      marginL,
+      y
+    )
+    y += 6
+
+    // Divider line under header.
+    doc.setDrawColor(...brand)
+    doc.setLineWidth(0.8)
+    doc.line(marginL, y, pageW - marginR, y)
+    y += 8
+
+    // -------------------------------------------------------------------------
+    // Body content
+    // -------------------------------------------------------------------------
+    const parsed = parseMarkdown(report.content)
+    let numberedIndex = 0
+
+    for (const line of parsed) {
+      if (line.type === "blank") {
+        if (line.text === "---") {
+          checkPage(6)
+          doc.setDrawColor(...border)
+          doc.setLineWidth(0.3)
+          doc.line(marginL, y, pageW - marginR, y)
+          y += 5
+        } else {
+          y += 3
+        }
+        continue
+      }
+
+      if (line.type === "h1") {
+        checkPage(12)
+        y += 4
+        doc.setFontSize(13)
+        doc.setTextColor(...brand)
+        doc.setFont("helvetica", "bold")
+        const wrapped = doc.splitTextToSize(line.text, contentW) as string[]
+        doc.text(wrapped, marginL, y)
+        y += wrapped.length * 6.5 + 1
+        // Underline
+        doc.setDrawColor(...border)
+        doc.setLineWidth(0.3)
+        doc.line(marginL, y, pageW - marginR, y)
+        y += 4
+        continue
+      }
+
+      if (line.type === "h2") {
+        checkPage(10)
+        y += 3
+        doc.setFontSize(11)
+        doc.setTextColor(...brand)
+        doc.setFont("helvetica", "bold")
+        const wrapped = doc.splitTextToSize(line.text, contentW) as string[]
+        doc.text(wrapped, marginL, y)
+        y += wrapped.length * 6 + 3
+        continue
+      }
+
+      if (line.type === "h3") {
+        checkPage(8)
+        y += 2
+        doc.setFontSize(10)
+        doc.setTextColor(...dark)
+        doc.setFont("helvetica", "bold")
+        const wrapped = doc.splitTextToSize(line.text, contentW) as string[]
+        doc.text(wrapped, marginL, y)
+        y += wrapped.length * 5.5 + 2
+        continue
+      }
+
+      if (line.type === "bullet") {
+        numberedIndex = 0
+        checkPage(7)
+        doc.setFontSize(9.5)
+        doc.setTextColor(...dark)
+        doc.setFont("helvetica", "normal")
+        // Bullet dot
+        doc.text("•", marginL + 2, y)
+        const wrapped = doc.splitTextToSize(line.text, contentW - 8) as string[]
+        doc.text(wrapped, marginL + 7, y)
+        y += wrapped.length * 5.5 + 1.5
+        continue
+      }
+
+      if (line.type === "numbered") {
+        numberedIndex += 1
+        checkPage(7)
+        doc.setFontSize(9.5)
+        doc.setTextColor(...dark)
+        doc.setFont("helvetica", "normal")
+        doc.text(`${numberedIndex}.`, marginL + 2, y)
+        const wrapped = doc.splitTextToSize(line.text, contentW - 8) as string[]
+        doc.text(wrapped, marginL + 8, y)
+        y += wrapped.length * 5.5 + 1.5
+        continue
+      }
+
+      // Regular text
+      numberedIndex = 0
+      checkPage(7)
+      doc.setFontSize(9.5)
+      doc.setTextColor(...dark)
+      doc.setFont("helvetica", "normal")
+      const wrapped = doc.splitTextToSize(line.text, contentW) as string[]
+      doc.text(wrapped, marginL, y)
+      y += wrapped.length * 5.5 + 2
+    }
+
+    // Footer on last page.
+    addFooter()
+
+    const fileName = report.title
+      .replace(/[^a-z0-9\s-]/gi, "")
+      .replace(/\s+/g, "-")
+      .toLowerCase()
+
+    doc.save(`${fileName}.pdf`)
   }
 
   const handleGenerate = async () => {
@@ -149,19 +426,17 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
             const isOpen = expanded === report.id
             return (
               <div key={report.id}>
-                {/* Report row — collapsed by default */}
                 <div className="flex items-center gap-4 px-5 py-3.5 hover:bg-[#f8fafc] transition-colors">
-                  {/* Type badge */}
                   <span
                     className={cn(
                       "shrink-0 text-xs font-medium px-2 py-0.5 rounded-full",
-                      reportTypeBadgeClasses[report.reportType] ?? "bg-slate-100 text-slate-600"
+                      reportTypeBadgeClasses[report.reportType] ??
+                        "bg-slate-100 text-slate-600"
                     )}
                   >
                     {reportTypeLabel[report.reportType]}
                   </span>
 
-                  {/* Title and meta — clickable to expand */}
                   <button
                     className="flex-1 text-left min-w-0"
                     onClick={() => setExpanded(isOpen ? null : report.id)}
@@ -170,17 +445,19 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
                       {report.title}
                     </p>
                     <p className="text-xs text-[#94a3b8] mt-0.5">
-                      {formatDate(report.createdAt)} &middot; {report.generator.name} &middot;{" "}
-                      {report.projects.map((p) => p.project.clientName).join(", ")}
+                      {formatDate(report.createdAt)} &middot;{" "}
+                      {report.generator.name} &middot;{" "}
+                      {report.projects
+                        .map((p) => p.project.clientName)
+                        .join(", ")}
                     </p>
                   </button>
 
-                  {/* Actions */}
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => handleDownload(report)}
                       className="p-1.5 rounded-md text-[#94a3b8] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors"
-                      title="Download"
+                      title="Download as PDF"
                     >
                       <RiDownloadLine size={15} />
                     </button>
@@ -197,7 +474,6 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
                   </div>
                 </div>
 
-                {/* Expanded report content */}
                 {isOpen && (
                   <div className="px-5 pb-6 pt-4 bg-[#fafbfc] border-t border-[#f1f5f9]">
                     <div
@@ -220,7 +496,6 @@ export function ReportsClient({ reports, projects, canGenerate }: Props) {
         </div>
       )}
 
-      {/* Generate modal */}
       <Modal
         isOpen={showModal}
         onClose={() => {
