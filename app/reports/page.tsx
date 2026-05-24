@@ -29,9 +29,7 @@ export default async function ReportsPage() {
     orderBy: { clientName: "asc" },
   })
 
-  const canGenerate =
-    session.user.role === "ADMIN" ||
-    session.user.role === "DELIVERY_OWNER"
+  const canGenerate = true
 
   return (
     <div className="flex flex-col gap-6">

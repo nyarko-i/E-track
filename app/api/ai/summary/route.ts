@@ -60,13 +60,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 })
     }
 
-    // All roles can read summaries but delivery owners only for their own projects.
-    const isAdmin = session.user.role === "ADMIN"
-    const isOwner = project.ownerId === session.user.id
-
-    if (!isAdmin && !isOwner) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
+    // All authenticated users can generate a summary — read-only AI operation.
+    // Data returned is already visible to the user on the project detail page.
 
     const completedMilestones = project.milestones.filter(
       (m) => m.isCompleted
