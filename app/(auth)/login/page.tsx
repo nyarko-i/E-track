@@ -37,7 +37,7 @@ export default async function LoginPage() {
             <LoginButton />
 
             <p className="text-center text-xs text-[#94a3b8] mt-6">
-              Access is restricted to Enable IT Ghana team members only.
+              Restricted Access
             </p>
           </div>
         </div>
