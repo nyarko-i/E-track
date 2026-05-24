@@ -114,10 +114,40 @@ export function ProjectDetail({ project, users, canEdit }: Props) {
               <span className="text-xs font-mono text-[#64748b] bg-[#f8fafc] border border-[#e2e8f0] px-2 py-0.5 rounded">
                 {localProject.doNumber}
               </span>
-              <Badge
-                label={getStatusLabel(localProject.status)}
-                className={getStatusClasses(localProject.status)}
-              />
+              {canEdit ? (
+                <select
+                  value={localProject.status}
+                  onChange={async (e) => {
+                    const newStatus = e.target.value
+                    try {
+                      const res = await fetch(`/api/projects/${localProject.id}`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ status: newStatus }),
+                      })
+                      if (!res.ok) return
+                      setLocalProject((p) => ({ ...p, status: newStatus as typeof p.status }))
+                      await fetch("/api/revalidate", { method: "POST" })
+                    } catch {}
+                  }}
+                  className={cn(
+                    "text-xs font-medium px-2.5 py-0.5 rounded-full border cursor-pointer",
+                    "focus:outline-none focus:ring-2 focus:ring-[#1a3560]",
+                    getStatusClasses(localProject.status)
+                  )}
+                >
+                  <option value="ON_TRACK">On Track</option>
+                  <option value="AT_RISK">At Risk</option>
+                  <option value="DELAYED">Delayed</option>
+                  <option value="COMPLETED">Completed</option>
+                  <option value="AWAITING_HARDWARE">Awaiting Hardware</option>
+                </select>
+              ) : (
+                <Badge
+                  label={getStatusLabel(localProject.status)}
+                  className={getStatusClasses(localProject.status)}
+                />
+              )}
               <Badge
                 label={getPriorityLabel(localProject.priority)}
                 className={getPriorityClasses(localProject.priority)}
@@ -797,6 +827,9 @@ function RisksTab({ risks, projectId, users, canEdit, onUpdate }: RisksTabProps)
       const next = localRisks.map((r) => (r.id === risk.id ? updated : r))
       setLocalRisks(next)
       onUpdate(next)
+
+      // Revalidate the dashboard so risk counts update immediately.
+      await fetch("/api/revalidate", { method: "POST" })
     } catch {}
   }
 

@@ -149,6 +149,7 @@ export async function PATCH(request: Request, { params }: Params) {
         ...(body.isArchived !== undefined && {
           isArchived: body.isArchived,
         }),
+        ...(body.status && { manualStatus: true }),
       },
     })
 

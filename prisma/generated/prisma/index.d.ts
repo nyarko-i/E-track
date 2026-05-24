@@ -6621,6 +6621,7 @@ export namespace Prisma {
     endDate: Date | null
     progressPercent: number | null
     isArchived: boolean | null
+    manualStatus: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -6638,6 +6639,7 @@ export namespace Prisma {
     endDate: Date | null
     progressPercent: number | null
     isArchived: boolean | null
+    manualStatus: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -6655,6 +6657,7 @@ export namespace Prisma {
     endDate: number
     progressPercent: number
     isArchived: number
+    manualStatus: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -6682,6 +6685,7 @@ export namespace Prisma {
     endDate?: true
     progressPercent?: true
     isArchived?: true
+    manualStatus?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -6699,6 +6703,7 @@ export namespace Prisma {
     endDate?: true
     progressPercent?: true
     isArchived?: true
+    manualStatus?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -6716,6 +6721,7 @@ export namespace Prisma {
     endDate?: true
     progressPercent?: true
     isArchived?: true
+    manualStatus?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -6820,6 +6826,7 @@ export namespace Prisma {
     endDate: Date | null
     progressPercent: number
     isArchived: boolean
+    manualStatus: boolean
     createdAt: Date
     updatedAt: Date
     _count: ProjectCountAggregateOutputType | null
@@ -6856,6 +6863,7 @@ export namespace Prisma {
     endDate?: boolean
     progressPercent?: boolean
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     owner?: boolean | UserDefaultArgs<ExtArgs>
@@ -6881,6 +6889,7 @@ export namespace Prisma {
     endDate?: boolean
     progressPercent?: boolean
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     owner?: boolean | UserDefaultArgs<ExtArgs>
@@ -6900,6 +6909,7 @@ export namespace Prisma {
     endDate?: boolean
     progressPercent?: boolean
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     owner?: boolean | UserDefaultArgs<ExtArgs>
@@ -6919,11 +6929,12 @@ export namespace Prisma {
     endDate?: boolean
     progressPercent?: boolean
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type ProjectOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "doNumber" | "name" | "clientName" | "ownerId" | "createdById" | "status" | "priority" | "startDate" | "endDate" | "progressPercent" | "isArchived" | "createdAt" | "updatedAt", ExtArgs["result"]["project"]>
+  export type ProjectOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "doNumber" | "name" | "clientName" | "ownerId" | "createdById" | "status" | "priority" | "startDate" | "endDate" | "progressPercent" | "isArchived" | "manualStatus" | "createdAt" | "updatedAt", ExtArgs["result"]["project"]>
   export type ProjectInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     owner?: boolean | UserDefaultArgs<ExtArgs>
     createdBy?: boolean | UserDefaultArgs<ExtArgs>
@@ -6967,6 +6978,7 @@ export namespace Prisma {
       endDate: Date | null
       progressPercent: number
       isArchived: boolean
+      manualStatus: boolean
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["project"]>
@@ -7411,6 +7423,7 @@ export namespace Prisma {
     readonly endDate: FieldRef<"Project", 'DateTime'>
     readonly progressPercent: FieldRef<"Project", 'Int'>
     readonly isArchived: FieldRef<"Project", 'Boolean'>
+    readonly manualStatus: FieldRef<"Project", 'Boolean'>
     readonly createdAt: FieldRef<"Project", 'DateTime'>
     readonly updatedAt: FieldRef<"Project", 'DateTime'>
   }
@@ -14710,6 +14723,7 @@ export namespace Prisma {
     endDate: 'endDate',
     progressPercent: 'progressPercent',
     isArchived: 'isArchived',
+    manualStatus: 'manualStatus',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -15315,6 +15329,7 @@ export namespace Prisma {
     endDate?: DateTimeNullableFilter<"Project"> | Date | string | null
     progressPercent?: IntFilter<"Project"> | number
     isArchived?: BoolFilter<"Project"> | boolean
+    manualStatus?: BoolFilter<"Project"> | boolean
     createdAt?: DateTimeFilter<"Project"> | Date | string
     updatedAt?: DateTimeFilter<"Project"> | Date | string
     owner?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -15339,6 +15354,7 @@ export namespace Prisma {
     endDate?: SortOrderInput | SortOrder
     progressPercent?: SortOrder
     isArchived?: SortOrder
+    manualStatus?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     owner?: UserOrderByWithRelationInput
@@ -15366,6 +15382,7 @@ export namespace Prisma {
     endDate?: DateTimeNullableFilter<"Project"> | Date | string | null
     progressPercent?: IntFilter<"Project"> | number
     isArchived?: BoolFilter<"Project"> | boolean
+    manualStatus?: BoolFilter<"Project"> | boolean
     createdAt?: DateTimeFilter<"Project"> | Date | string
     updatedAt?: DateTimeFilter<"Project"> | Date | string
     owner?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -15390,6 +15407,7 @@ export namespace Prisma {
     endDate?: SortOrderInput | SortOrder
     progressPercent?: SortOrder
     isArchived?: SortOrder
+    manualStatus?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: ProjectCountOrderByAggregateInput
@@ -15415,6 +15433,7 @@ export namespace Prisma {
     endDate?: DateTimeNullableWithAggregatesFilter<"Project"> | Date | string | null
     progressPercent?: IntWithAggregatesFilter<"Project"> | number
     isArchived?: BoolWithAggregatesFilter<"Project"> | boolean
+    manualStatus?: BoolWithAggregatesFilter<"Project"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"Project"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Project"> | Date | string
   }
@@ -16156,6 +16175,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     owner: UserCreateNestedOneWithoutOwnedProjectsInput
@@ -16180,6 +16200,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     milestones?: MilestoneUncheckedCreateNestedManyWithoutProjectInput
@@ -16200,6 +16221,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     owner?: UserUpdateOneRequiredWithoutOwnedProjectsNestedInput
@@ -16224,6 +16246,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     milestones?: MilestoneUncheckedUpdateManyWithoutProjectNestedInput
@@ -16246,6 +16269,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -16261,6 +16285,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -16278,6 +16303,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -17156,6 +17182,7 @@ export namespace Prisma {
     endDate?: SortOrder
     progressPercent?: SortOrder
     isArchived?: SortOrder
+    manualStatus?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -17177,6 +17204,7 @@ export namespace Prisma {
     endDate?: SortOrder
     progressPercent?: SortOrder
     isArchived?: SortOrder
+    manualStatus?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -17194,6 +17222,7 @@ export namespace Prisma {
     endDate?: SortOrder
     progressPercent?: SortOrder
     isArchived?: SortOrder
+    manualStatus?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -18840,6 +18869,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     createdBy: UserCreateNestedOneWithoutCreatedProjectsInput
@@ -18862,6 +18892,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     milestones?: MilestoneUncheckedCreateNestedManyWithoutProjectInput
@@ -18892,6 +18923,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     owner: UserCreateNestedOneWithoutOwnedProjectsInput
@@ -18914,6 +18946,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     milestones?: MilestoneUncheckedCreateNestedManyWithoutProjectInput
@@ -19155,6 +19188,7 @@ export namespace Prisma {
     endDate?: DateTimeNullableFilter<"Project"> | Date | string | null
     progressPercent?: IntFilter<"Project"> | number
     isArchived?: BoolFilter<"Project"> | boolean
+    manualStatus?: BoolFilter<"Project"> | boolean
     createdAt?: DateTimeFilter<"Project"> | Date | string
     updatedAt?: DateTimeFilter<"Project"> | Date | string
   }
@@ -19911,6 +19945,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     owner: UserCreateNestedOneWithoutOwnedProjectsInput
@@ -19934,6 +19969,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     updates?: ProjectUpdateUncheckedCreateNestedManyWithoutProjectInput
@@ -19969,6 +20005,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     owner?: UserUpdateOneRequiredWithoutOwnedProjectsNestedInput
@@ -19992,6 +20029,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updates?: ProjectUpdateUncheckedUpdateManyWithoutProjectNestedInput
@@ -20011,6 +20049,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     owner: UserCreateNestedOneWithoutOwnedProjectsInput
@@ -20034,6 +20073,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     milestones?: MilestoneUncheckedCreateNestedManyWithoutProjectInput
@@ -20110,6 +20150,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     owner?: UserUpdateOneRequiredWithoutOwnedProjectsNestedInput
@@ -20133,6 +20174,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     milestones?: MilestoneUncheckedUpdateManyWithoutProjectNestedInput
@@ -20199,6 +20241,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     owner: UserCreateNestedOneWithoutOwnedProjectsInput
@@ -20222,6 +20265,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     milestones?: MilestoneUncheckedCreateNestedManyWithoutProjectInput
@@ -20298,6 +20342,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     owner?: UserUpdateOneRequiredWithoutOwnedProjectsNestedInput
@@ -20321,6 +20366,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     milestones?: MilestoneUncheckedUpdateManyWithoutProjectNestedInput
@@ -20387,6 +20433,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     owner: UserCreateNestedOneWithoutOwnedProjectsInput
@@ -20410,6 +20457,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     milestones?: MilestoneUncheckedCreateNestedManyWithoutProjectInput
@@ -20486,6 +20534,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     owner?: UserUpdateOneRequiredWithoutOwnedProjectsNestedInput
@@ -20509,6 +20558,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     milestones?: MilestoneUncheckedUpdateManyWithoutProjectNestedInput
@@ -20720,6 +20770,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     owner: UserCreateNestedOneWithoutOwnedProjectsInput
@@ -20743,6 +20794,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     milestones?: MilestoneUncheckedCreateNestedManyWithoutProjectInput
@@ -20807,6 +20859,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     owner?: UserUpdateOneRequiredWithoutOwnedProjectsNestedInput
@@ -20830,6 +20883,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     milestones?: MilestoneUncheckedUpdateManyWithoutProjectNestedInput
@@ -20870,6 +20924,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -20886,6 +20941,7 @@ export namespace Prisma {
     endDate?: Date | string | null
     progressPercent?: number
     isArchived?: boolean
+    manualStatus?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -21005,6 +21061,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
@@ -21027,6 +21084,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     milestones?: MilestoneUncheckedUpdateManyWithoutProjectNestedInput
@@ -21048,6 +21106,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -21063,6 +21122,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     owner?: UserUpdateOneRequiredWithoutOwnedProjectsNestedInput
@@ -21085,6 +21145,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     milestones?: MilestoneUncheckedUpdateManyWithoutProjectNestedInput
@@ -21106,6 +21167,7 @@ export namespace Prisma {
     endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     progressPercent?: IntFieldUpdateOperationsInput | number
     isArchived?: BoolFieldUpdateOperationsInput | boolean
+    manualStatus?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

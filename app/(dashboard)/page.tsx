@@ -13,15 +13,14 @@ import { StatCard } from "@/components/dashboard/stat-card"
 import { StaleAlert } from "@/components/dashboard/stale-alert"
 import { ProjectTable } from "@/components/dashboard/project-table"
 import { Button } from "@/components/ui/button"
-import { daysSince, calculateProjectStatus } from "@/lib/utils"
 import { ExportButton } from "@/components/dashboard/export-button"
+import { daysSince, calculateProjectStatus } from "@/lib/utils"
 
 export const metadata = {
   title: "Dashboard",
 }
 
-// Revalidates the dashboard data every 60 seconds.
-export const revalidate = 60
+export const dynamic = "force-dynamic"
 
 export default async function DashboardPage() {
   const session = await auth()
@@ -44,8 +43,7 @@ export default async function DashboardPage() {
     orderBy: { updatedAt: "desc" },
   })
 
-  // Auto-calculate and sync status for each project.
-// Fetch all high/critical open risks in a single query, grouped by project.
+  // Fetch all high/critical open risks in a single query grouped by project.
   const highRiskCounts = await prisma.risk.groupBy({
     by: ["projectId"],
     where: {
@@ -59,8 +57,11 @@ export default async function DashboardPage() {
     highRiskCounts.map((r) => [r.projectId, r._count._all])
   )
 
-  // Calculate status for all projects, then batch-update any that have drifted.
+  // Calculate status for all projects.
+  // Projects with manualStatus=true keep their manually set status — skip auto-calc.
   const projectsWithStatus = projects.map((project) => {
+    if (project.manualStatus) return project
+
     const hasHighRisk = (highRiskMap.get(project.id) ?? 0) > 0
     const calculatedStatus = calculateProjectStatus(
       project.endDate,
@@ -70,9 +71,9 @@ export default async function DashboardPage() {
     return { ...project, status: calculatedStatus }
   })
 
-  // Batch update only the projects whose status has changed.
+  // Batch update only projects whose status has drifted and were not manually set.
   const drifted = projectsWithStatus.filter(
-    (p, i) => p.status !== projects[i].status
+    (p, i) => !p.manualStatus && p.status !== projects[i].status
   )
 
   if (drifted.length > 0) {
@@ -86,21 +87,15 @@ export default async function DashboardPage() {
     )
   }
 
-  // Dashboard statistics.
   const stats = {
     total: projectsWithStatus.length,
-    active: projectsWithStatus.filter(
-      (p) => p.status !== "COMPLETED"
-    ).length,
-    completed: projectsWithStatus.filter(
-      (p) => p.status === "COMPLETED"
-    ).length,
+    active: projectsWithStatus.filter((p) => p.status !== "COMPLETED").length,
+    completed: projectsWithStatus.filter((p) => p.status === "COMPLETED").length,
     atRisk: projectsWithStatus.filter(
       (p) => p.status === "AT_RISK" || p.status === "DELAYED"
     ).length,
   }
 
-  // Projects that have not had an update in 7 or more days.
   const staleProjects = projectsWithStatus
     .filter((p) => {
       const days = daysSince(new Date(p.updatedAt))
@@ -114,12 +109,10 @@ export default async function DashboardPage() {
     }))
 
   const canCreateProject =
-    session.user.role === "ADMIN" ||
-    session.user.role === "DELIVERY_OWNER"
+    session.user.role === "ADMIN" || session.user.role === "DELIVERY_OWNER"
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Page header */}
       {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
@@ -165,7 +158,7 @@ export default async function DashboardPage() {
           variant="success"
         />
         <StatCard
-          label="At Risk / Delayed"
+          label="Projects At Risk"
           value={stats.atRisk}
           icon={RiAlertLine}
           variant={stats.atRisk > 0 ? "danger" : "default"}

@@ -172,6 +172,7 @@ exports.Prisma.ProjectScalarFieldEnum = {
   endDate: 'endDate',
   progressPercent: 'progressPercent',
   isArchived: 'isArchived',
+  manualStatus: 'manualStatus',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
